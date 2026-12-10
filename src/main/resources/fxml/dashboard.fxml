@@ -88,6 +88,7 @@
                     <HBox alignment="CENTER_LEFT" spacing="10">
                         <Label text="Your accounts" styleClass="section-title"/>
                         <Region HBox.hgrow="ALWAYS"/>
+                        <Button fx:id="explainMonthButton" text="Explain my month (AI)" onAction="#onExplainMonth"/>
                         <Button text="Deposit / Withdraw / Transfer" onAction="#onMoveMoney"/>
                         <Button text="Close account" onAction="#onCloseAccount"/>
                     </HBox>

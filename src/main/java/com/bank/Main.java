@@ -8,6 +8,8 @@ import javafx.application.Platform;
 import javafx.scene.image.Image;
 import javafx.stage.Stage;
 
+import com.bank.ai.AiClient;
+import com.bank.ai.GeminiClient;
 import com.bank.controller.Dialogs;
 import com.bank.controller.Navigator;
 import com.bank.service.Services;
@@ -32,7 +34,9 @@ public class Main extends Application {
             DatabaseConnection.configure(config.dbUrl(), config.dbUser(), config.dbPassword());
             new DatabaseMigrator(DatabaseConnection.getInstance()).migrate();
 
-            Services services = Services.create(DatabaseConnection.getInstance());
+            AiClient ai = config.aiEnabled() ? new GeminiClient(config.aiApiKey(), config.aiModel()) : null;
+            LOG.info(ai == null ? "AI features are off (no ai.api.key)" : "AI features are on, model " + config.aiModel());
+            Services services = Services.create(DatabaseConnection.getInstance(), ai);
             services.auth().ensureAdminExists(config.adminEmail(), config.adminPin());
             Navigator.init(stage, services);
         } catch (Exception e) {

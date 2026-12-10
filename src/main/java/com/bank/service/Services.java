@@ -2,6 +2,7 @@ package com.bank.service;
 
 import java.math.BigDecimal;
 
+import com.bank.ai.AiClient;
 import com.bank.dao.AccountDAO;
 import com.bank.dao.JdbcAccountDAO;
 import com.bank.dao.JdbcCustomerDAO;
@@ -22,12 +23,13 @@ import com.bank.util.TransactionManager;
  */
 public record Services(AuthService auth, AccountService accounts, TransactionService transactions,
                        InterestService interest, LoanService loans, ReportService reports,
-                       FraudDetectionService fraud, NotificationCenter notifications) {
+                       FraudDetectionService fraud, NotificationCenter notifications, InsightService insights) {
 
     public static final BigDecimal LOW_BALANCE_ALERT = new BigDecimal("1000.00");
     public static final BigDecimal LARGE_WITHDRAWAL_ALERT = new BigDecimal("50000.00");
 
-    public static Services create(DatabaseConnection database) {
+    /** @param aiOrNull the AI service, or null when AI features are switched off */
+    public static Services create(DatabaseConnection database, AiClient aiOrNull) {
         TransactionManager tx = new TransactionManager(database);
         AccountDAO accountDAO = new JdbcAccountDAO();
         TransactionDAO transactionDAO = new JdbcTransactionDAO();
@@ -37,14 +39,16 @@ public record Services(AuthService auth, AccountService accounts, TransactionSer
         notifications.subscribe(new LargeWithdrawalAlert(LARGE_WITHDRAWAL_ALERT, notifications::addAlert));
 
         FraudDetectionService fraud = new FraudDetectionService(tx, new JdbcFraudFlagDAO(), transactionDAO);
+        ReportService reports = new ReportService(tx, accountDAO, transactionDAO);
         return new Services(
                 new AuthService(tx, new JdbcCustomerDAO()),
                 new AccountService(tx, accountDAO, transactionDAO),
                 new TransactionService(tx, accountDAO, transactionDAO, fraud, notifications),
                 new InterestService(tx, accountDAO, transactionDAO, new JdbcInterestRunDAO()),
                 new LoanService(tx, new JdbcLoanDAO(), accountDAO, transactionDAO),
-                new ReportService(tx, accountDAO, transactionDAO),
+                reports,
                 fraud,
-                notifications);
+                notifications,
+                new InsightService(tx, accountDAO, reports, aiOrNull));
     }
 }

@@ -15,6 +15,7 @@ import javafx.beans.property.ReadOnlyStringWrapper;
 import javafx.fxml.FXML;
 import javafx.scene.chart.BarChart;
 import javafx.scene.chart.XYChart;
+import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListView;
 import javafx.scene.control.TableColumn;
@@ -65,6 +66,8 @@ public class DashboardController {
     @FXML
     private TableColumn<Account, String> statusColumn;
     @FXML
+    private Button explainMonthButton;
+    @FXML
     private Label recentTitle;
     @FXML
     private TableView<Transaction> recentTable;
@@ -98,6 +101,8 @@ public class DashboardController {
         amountColumn.setCellFactory(Cells::signedAmount);
         dateColumn.setCellValueFactory(row -> text(Formats.time(row.getValue().createdAt())));
 
+        explainMonthButton.setVisible(services.insights().isEnabled());
+        explainMonthButton.setManaged(services.insights().isEnabled());
         accountTable.getSelectionModel().selectedItemProperty()
                 .addListener((observable, previous, selected) -> loadRecentTransactions(selected));
         loadAccounts();
@@ -123,6 +128,24 @@ public class DashboardController {
                 loadAccounts();
                 loadChart();
             });
+        });
+    }
+
+    @FXML
+    private void onExplainMonth() {
+        Account selected = accountTable.getSelectionModel().getSelectedItem();
+        if (selected == null) {
+            Dialogs.error("Select an account first.");
+            return;
+        }
+        explainMonthButton.setDisable(true);
+        UiTask.run(() -> services.insights().explainMonth(user, selected.getAccountNumber()), summary -> {
+            explainMonthButton.setDisable(false);
+            Dialogs.info("This month on account " + selected.getAccountNumber() + "\n\n" + summary
+                    + "\n\n(Written by AI from your totals. Check the statement for exact figures.)");
+        }, problem -> {
+            explainMonthButton.setDisable(false);
+            Dialogs.error(problem);
         });
     }
 
