@@ -9,3 +9,9 @@ db.password=
 # The first admin login. It is created on first start if no admin exists yet. PIN = 4 to 6 digits.
 admin.email=admin@apexbank.local
 admin.pin=
+
+# Optional AI features (Google Gemini). Leave ai.api.key empty to switch them off.
+# Get a free key at https://aistudio.google.com. On the free tier Google may use the requests to improve
+# its products, so the app only sends amounts, dates and types: never names, NID, phone or account numbers.
+ai.api.key=
+ai.model=gemini-3.5-flash-lite

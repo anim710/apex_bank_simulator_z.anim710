@@ -10,9 +10,11 @@ import java.util.Properties;
  * Settings read from app.properties at startup. If anything is missing the app stops with a clear message,
  * instead of failing later in a confusing way.
  */
-public record AppConfig(String dbUrl, String dbUser, String dbPassword, String adminEmail, String adminPin) {
+public record AppConfig(String dbUrl, String dbUser, String dbPassword, String adminEmail, String adminPin,
+                        String aiApiKey, String aiModel) {
 
     public static final Path FILE = Path.of("app.properties");
+    public static final String DEFAULT_AI_MODEL = "gemini-3.5-flash-lite";
 
     public static AppConfig load() throws IOException {
         if (!Files.exists(FILE)) {
@@ -28,7 +30,14 @@ public record AppConfig(String dbUrl, String dbUser, String dbPassword, String a
                 required(properties, "db.user"),
                 present(properties, "db.password"),
                 required(properties, "admin.email"),
-                required(properties, "admin.pin"));
+                required(properties, "admin.pin"),
+                properties.getProperty("ai.api.key", "").trim(),
+                properties.getProperty("ai.model", DEFAULT_AI_MODEL).trim());
+    }
+
+    /** AI features are optional: they are switched on only when an API key is set. */
+    public boolean aiEnabled() {
+        return !aiApiKey.isEmpty() && !aiModel.isEmpty();
     }
 
     /** The key must exist and have a value. */
