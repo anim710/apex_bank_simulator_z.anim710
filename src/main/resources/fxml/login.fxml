@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.layout.VBox?>
+
+<!-- Placeholder first screen. The real login form is built in Phase 4. -->
+<VBox xmlns:fx="http://javafx.com/fxml" alignment="CENTER" spacing="10" prefWidth="420" prefHeight="300">
+    <padding>
+        <Insets top="20" right="20" bottom="20" left="20"/>
+    </padding>
+    <Label text="Apex Bank Simulator" style="-fx-font-size: 22px; -fx-font-weight: bold;"/>
+    <Label text="Project setup works."/>
+</VBox>
