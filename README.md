@@ -16,6 +16,7 @@ A desktop bank account simulator built with Java 17, JavaFX 21 and MySQL 8.
 - **Alerts:** low balance and large withdrawal alerts (Observer pattern).
 - **Admin panel:** all customers (unlock logins), all accounts (freeze/unfreeze), loan requests, fraud flags, total deposits, a once-a-month interest and fees run, and transaction reversal (a REVERSAL row moves the money back; a transfer is undone on both sides; each row can be reversed only once).
 - **Look:** sidebar menu, summary cards, a monthly money in/out chart, coloured amounts and status badges, and a light/dark mode switch.
+- **AI helpers (optional, Google Gemini):** "Explain my month" on the dashboard, a short summary on PDF statements, and for admins an explanation of a fraud flag and a suggestion on a loan request. AI only explains and suggests: it never moves money or decides. Prompts contain amounts, dates and types only, never names, NID, phone numbers or account numbers.
 - **Safety:** PINs hashed with BCrypt, row locks so parallel transfers never lose money, fraud flags for very large or very frequent withdrawals.
 
 ## Set up
@@ -24,7 +25,8 @@ A desktop bank account simulator built with Java 17, JavaFX 21 and MySQL 8.
 2. Copy `app.properties.example` to `app.properties` (in the project folder) and fill in:
    - `db.password`: your MySQL root password. The `apex_bank` database is created automatically.
    - `admin.pin`: a 4–6 digit PIN for the admin account (`admin.email`).
-   `app.properties` is in `.gitignore`, so your password never gets committed.
+   - `ai.api.key` (optional): a free Gemini key from [Google AI Studio](https://aistudio.google.com) to switch on the AI helpers. Leave it empty and the app works without them. On the free tier Google may use requests to improve its products.
+   `app.properties` is in `.gitignore`, so your password and key never get committed.
 3. Start the app:
 
 ```

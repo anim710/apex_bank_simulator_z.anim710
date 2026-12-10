@@ -1,9 +1,11 @@
 package com.bank.service;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.YearMonth;
 import java.util.List;
+import java.util.Optional;
 import java.util.logging.Logger;
 
 import com.bank.ai.AiClient;
@@ -137,6 +139,28 @@ public class InsightService {
                 + "'Suggestion: approve', 'Suggestion: reject' or 'Suggestion: needs more information', then give at "
                 + "most three short reasons in sentences, under 100 words in total. You only advise; the admin decides.",
                 prompt.toString());
+    }
+
+    /**
+     * A short summary for the top of a PDF statement. Empty when AI is off or fails, so the statement is still
+     * exported without it; permission problems are still thrown.
+     */
+    public Optional<String> statementSummary(User user, String accountNumber, LocalDate from, LocalDate to)
+            throws BankException {
+        if (!isEnabled()) {
+            return Optional.empty();
+        }
+        List<Transaction> rows = reports.history(user, accountNumber, from, to, null);
+        String prompt = "Statement period: " + from + " to " + to + "\n"
+                + "Number of transactions: " + rows.size() + "\n"
+                + "Totals:\n" + describe(MonthlySummary.of(rows));
+        try {
+            return Optional.of(ask(BASE_INSTRUCTIONS + "Write a neutral summary of this bank statement for its "
+                    + "owner in 2 or 3 sentences, under 60 words.", prompt));
+        } catch (AiUnavailableException e) {
+            LOG.warning("Statement exported without an AI summary: " + e.getMessage());
+            return Optional.empty();
+        }
     }
 
     /** One account and its history between two UTC times, oldest first. */

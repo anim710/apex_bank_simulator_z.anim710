@@ -96,7 +96,7 @@ class ReportServiceTest extends DatabaseTestSupport {
     void pdfExportContainsEveryTransaction(@TempDir Path folder) throws Exception {
         Path file = folder.resolve("statement.pdf");
 
-        reports.exportPdf(alice, ALICE, TODAY, TODAY, file);
+        reports.exportPdf(alice, ALICE, TODAY, TODAY, null, file);
 
         try (PDDocument pdf = Loader.loadPDF(file.toFile())) {
             String text = new PDFTextStripper().getText(pdf);
@@ -108,12 +108,27 @@ class ReportServiceTest extends DatabaseTestSupport {
     }
 
     @Test
+    void pdfShowsTheSummaryEvenWithCharactersTheFontCannotDraw(@TempDir Path folder) throws Exception {
+        Path file = folder.resolve("summary.pdf");
+        String summary = "You “saved” money – nice ✅. " + "More words to wrap. ".repeat(20);
+
+        reports.exportPdf(alice, ALICE, TODAY, TODAY, summary, file);
+
+        try (PDDocument pdf = Loader.loadPDF(file.toFile())) {
+            String text = new PDFTextStripper().getText(pdf);
+            assertTrue(text.contains("Summary (written by AI)"), text);
+            assertTrue(text.contains("You \"saved\" money - nice ."), text);
+            assertTrue(text.contains("+100.00"), text);
+        }
+    }
+
+    @Test
     void longPdfStatementsContinueOnNewPages(@TempDir Path folder) throws Exception {
         Transaction row = new Transaction(1, ALICE, TransactionType.DEPOSIT, money("1.00"), null, ALICE,
                 money("1.00"), LocalDateTime.of(2026, 1, 1, 10, 0));
         Path file = folder.resolve("long.pdf");
 
-        StatementPdf.write(ALICE, TODAY, TODAY, Collections.nCopies(120, row), file);
+        StatementPdf.write(ALICE, TODAY, TODAY, null, Collections.nCopies(120, row), file);
 
         try (PDDocument pdf = Loader.loadPDF(file.toFile())) {
             assertTrue(pdf.getNumberOfPages() >= 3, "pages: " + pdf.getNumberOfPages());

@@ -6,7 +6,9 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.Collections;
+import java.util.Optional;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -128,6 +130,21 @@ class InsightServiceTest extends DatabaseTestSupport {
 
         assertEquals(InsightService.MAX_ROWS_SENT, lines.lines().count());
         assertNoPersonalData(lines);
+    }
+
+    @Test
+    void statementSummaryIsSkippedWhenAiIsOffOrFails() throws Exception {
+        LocalDate today = LocalDate.now();
+        assertEquals(Optional.of("Fake answer"), insights.statementSummary(alice, ALICE, today, today));
+        assertTrue(ai.prompt.contains("Number of transactions: 3"), ai.prompt);
+        assertNoPersonalData(ai.prompt);
+
+        assertEquals(Optional.empty(), insights(null).statementSummary(alice, ALICE, today, today));
+        AiClient failing = (instructions, prompt) -> {
+            throw new AiUnavailableException("quota used up");
+        };
+        assertEquals(Optional.empty(), insights(failing).statementSummary(alice, ALICE, today, today));
+        assertThrows(PermissionDeniedException.class, () -> insights.statementSummary(bob, ALICE, today, today));
     }
 
     private static User admin() {

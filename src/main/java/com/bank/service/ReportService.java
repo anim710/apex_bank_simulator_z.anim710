@@ -158,11 +158,12 @@ public class ReportService {
         LOG.info("Exported " + rows.size() + " rows of account " + accountNumber + " to CSV");
     }
 
-    public void exportPdf(User user, String accountNumber, LocalDate from, LocalDate to, Path file)
-            throws BankException {
+    /** @param summaryOrNull a short text printed above the table, or null for none */
+    public void exportPdf(User user, String accountNumber, LocalDate from, LocalDate to, String summaryOrNull,
+                          Path file) throws BankException {
         List<Transaction> rows = history(user, accountNumber, from, to, null);
         try {
-            StatementPdf.write(accountNumber, from, to, rows, file);
+            StatementPdf.write(accountNumber, from, to, summaryOrNull, rows, file);
         } catch (IOException e) {
             throw new ValidationException("Could not save the file: " + e.getMessage());
         }

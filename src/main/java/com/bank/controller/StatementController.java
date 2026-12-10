@@ -134,7 +134,9 @@ public class StatementController {
 
     @FXML
     private void onExportPdf() {
-        export("pdf", "PDF file", services.reports()::exportPdf);
+        export("pdf", "PDF file", (user, accountNumber, from, to, file) -> services.reports().exportPdf(
+                user, accountNumber, from, to,
+                services.insights().statementSummary(user, accountNumber, from, to).orElse(null), file));
     }
 
     /** The shape of ReportService.exportCsv and exportPdf. */
