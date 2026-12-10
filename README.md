@@ -1,21 +1,63 @@
 # apex_bank_simulator_z
 
-A desktop bank account simulator built with Java 17, JavaFX 21 and MySQL.
+A desktop bank account simulator built with Java 17, JavaFX 21 and MySQL 8.
 
-## Run it
+## Features
 
-You only need Java 17+. The Maven Wrapper (`mvnw`) downloads Maven on first use.
+- **Customers:** register, log in with a PIN (3 wrong PINs lock the login), change PIN.
+- **Accounts:** open Savings, Current or Fixed Deposit accounts; close an account once its balance is zero.
+- **Money:** deposit, withdraw and transfer, with each account type's rules:
+  - Savings: minimum balance 500, 50,000 a day withdrawal limit, 4% yearly interest.
+  - Current: overdraft up to 10,000, with a fee on a negative balance.
+  - Fixed Deposit: no further deposits, 7% interest, 2% penalty for withdrawing before one year.
+- **Statements:** filter by date and type, see a monthly summary, export to CSV.
+- **Loans:** apply with a live EMI preview, pay installments; an admin approves or rejects requests.
+- **Alerts:** low balance and large withdrawal alerts (Observer pattern).
+- **Admin panel:** all customers (unlock logins), all accounts (freeze/unfreeze), loan requests, fraud flags, total deposits, and a once-a-month interest and fees run.
+- **Safety:** PINs hashed with BCrypt, row locks so parallel transfers never lose money, fraud flags for very large or very frequent withdrawals.
+
+## Set up
+
+1. Install **Java 17+** and **MySQL 8** and start MySQL.
+2. Copy `app.properties.example` to `app.properties` (in the project folder) and fill in:
+   - `db.password`: your MySQL root password. The `apex_bank` database is created automatically.
+   - `admin.pin`: a 4–6 digit PIN for the admin account (`admin.email`).
+   `app.properties` is in `.gitignore`, so your password never gets committed.
+3. Start the app:
 
 ```
-mvnw javafx:run     # start the app (Windows: mvnw.cmd javafx:run)
-mvnw test           # run the tests
+mvnw.cmd javafx:run     # Windows
+./mvnw javafx:run       # macOS / Linux
 ```
+
+On first start the app creates the tables and the admin account. Log in as the admin with `admin.email` and `admin.pin` to see the admin panel; register a customer from the login screen to see the customer dashboard.
+
+## Tests
+
+```
+mvnw.cmd test
+```
+
+The database tests start a throwaway MySQL in Docker (Testcontainers), so **Docker Desktop must be running**. Without Docker those tests are skipped and only the plain unit tests run.
 
 ## Project layout
 
 ```
 src/main/java/com/bank/
-    Main.java          starts the JavaFX app
-src/main/resources/fxml/
-    login.fxml         first screen
+    Main.java      starts the app: config -> database -> migrations -> first screen
+    model/         Account types, User, Transaction, Loan ... (business rules live here)
+    dao/           JDBC data access, one interface + one Jdbc class per table
+    service/       use cases: AuthService, AccountService, TransactionService, LoanService ...
+    controller/    one JavaFX controller per screen, plus Navigator, Dialogs, UiTask
+    observer/      NotificationCenter and the alert observers
+    exception/     BankException and its subclasses
+    util/          database connection, transactions, money and time helpers
+src/main/resources/
+    fxml/          the screens (login, register, dashboard, transaction, statement, loan, admin)
+    css/app.css    the look
+    db/migration/  SQL that creates the tables
 ```
+
+How a click flows: **screen (FXML) → controller → service → DAO → MySQL**. Controllers never talk to the database directly, and every money movement runs inside one database transaction.
+
+Logs go to `logs/bank.log`.

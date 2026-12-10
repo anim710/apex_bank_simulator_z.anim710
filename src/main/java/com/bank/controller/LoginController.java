@@ -4,6 +4,7 @@ import javafx.fxml.FXML;
 import javafx.scene.control.PasswordField;
 import javafx.scene.control.TextField;
 
+import com.bank.model.Role;
 import com.bank.service.Services;
 import com.bank.util.Session;
 
@@ -27,7 +28,7 @@ public class LoginController {
         pinField.clear();
         UiTask.run(() -> services.auth().login(email, pin), user -> {
             Session.start(user);
-            Navigator.goTo(Navigator.DASHBOARD);
+            Navigator.goTo(user.getRole() == Role.ADMIN ? Navigator.ADMIN : Navigator.DASHBOARD);
         });
     }
 
