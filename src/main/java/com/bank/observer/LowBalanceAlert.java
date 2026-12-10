@@ -1,7 +1,7 @@
 package com.bank.observer;
 
 import java.math.BigDecimal;
-import java.util.function.Consumer;
+import java.util.function.BiConsumer;
 
 import com.bank.model.Account;
 import com.bank.model.TransactionType;
@@ -10,9 +10,10 @@ import com.bank.model.TransactionType;
 public class LowBalanceAlert implements AccountObserver {
 
     private final BigDecimal threshold;
-    private final Consumer<String> alerts;
+    /** Receives (owner customer id, message). */
+    private final BiConsumer<Long, String> alerts;
 
-    public LowBalanceAlert(BigDecimal threshold, Consumer<String> alerts) {
+    public LowBalanceAlert(BigDecimal threshold, BiConsumer<Long, String> alerts) {
         this.threshold = threshold;
         this.alerts = alerts;
     }
@@ -22,7 +23,7 @@ public class LowBalanceAlert implements AccountObserver {
         boolean moneyLeft = type == TransactionType.WITHDRAW || type == TransactionType.TRANSFER
                 || type == TransactionType.FEE;
         if (moneyLeft && account.getBalance().compareTo(threshold) < 0) {
-            alerts.accept("Low balance: account " + account.getAccountNumber() + " has only "
+            alerts.accept(account.getCustomerId(), "Low balance: account " + account.getAccountNumber() + " has only "
                     + account.getBalance() + " left.");
         }
     }

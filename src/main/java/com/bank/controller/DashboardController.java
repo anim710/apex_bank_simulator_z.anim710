@@ -72,7 +72,7 @@ public class DashboardController {
         accountTable.getSelectionModel().selectedItemProperty()
                 .addListener((observable, previous, selected) -> loadRecentTransactions(selected));
         loadAccounts();
-        alertList.getItems().setAll(services.notifications().takeAlerts());
+        alertList.getItems().setAll(services.notifications().takeAlerts(user.getId()));
         loadLoanReminders();
     }
 
@@ -147,7 +147,6 @@ public class DashboardController {
 
     @FXML
     private void onLogout() {
-        services.notifications().takeAlerts();  // the next user must not see this user's alerts
         Session.end();
         Navigator.goTo(Navigator.LOGIN);
     }

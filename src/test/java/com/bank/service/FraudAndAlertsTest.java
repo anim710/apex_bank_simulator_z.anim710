@@ -50,7 +50,7 @@ class FraudAndAlertsTest extends DatabaseTestSupport {
         List<FraudFlag> flags = tx.inTransaction(conn -> fraudFlagDAO.findRecent(conn, 10));
         assertEquals(1, flags.size());
         assertTrue(flags.get(0).reason().startsWith("Large withdraw"), flags.get(0).reason());
-        assertTrue(notifications.takeAlerts().stream().anyMatch(alert -> alert.startsWith("Large withdrawal")));
+        assertTrue(notifications.takeAlerts(alice.getId()).stream().anyMatch(alert -> alert.startsWith("Large withdrawal")));
     }
 
     @Test
@@ -74,12 +74,23 @@ class FraudAndAlertsTest extends DatabaseTestSupport {
         createAccount(AccountType.SAVINGS, alice.getId(), ACCOUNT, "1500.00");
 
         transactions.deposit(alice, ACCOUNT, new BigDecimal("1.00"));
-        assertTrue(notifications.takeAlerts().isEmpty());
+        assertTrue(notifications.takeAlerts(alice.getId()).isEmpty());
 
         transactions.withdraw(alice, ACCOUNT, new BigDecimal("600.00"));
-        List<String> alerts = notifications.takeAlerts();
+        List<String> alerts = notifications.takeAlerts(alice.getId());
         assertEquals(1, alerts.size());
         assertTrue(alerts.get(0).startsWith("Low balance"), alerts.get(0));
+    }
+
+    @Test
+    void alertsGoOnlyToTheAccountOwner() throws Exception {
+        long bobId = createCustomer("bob@example.com");
+        createAccount(AccountType.SAVINGS, alice.getId(), ACCOUNT, "1500.00");
+
+        transactions.withdraw(alice, ACCOUNT, new BigDecimal("600.00"));
+
+        assertTrue(notifications.takeAlerts(bobId).isEmpty());
+        assertEquals(1, notifications.takeAlerts(alice.getId()).size());
     }
 
     @Test
