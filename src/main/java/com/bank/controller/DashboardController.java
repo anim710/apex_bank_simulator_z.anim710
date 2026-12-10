@@ -5,12 +5,14 @@ import java.math.BigDecimal;
 import javafx.beans.property.ReadOnlyStringWrapper;
 import javafx.fxml.FXML;
 import javafx.scene.control.Label;
+import javafx.scene.control.ListView;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 
 import com.bank.exception.AccountLockedException;
 import com.bank.exception.ValidationException;
 import com.bank.model.Account;
+import com.bank.model.LoanStatus;
 import com.bank.model.Transaction;
 import com.bank.model.User;
 import com.bank.service.Services;
@@ -23,6 +25,8 @@ public class DashboardController {
 
     @FXML
     private Label welcomeLabel;
+    @FXML
+    private ListView<String> alertList;
     @FXML
     private TableView<Account> accountTable;
     @FXML
@@ -68,6 +72,18 @@ public class DashboardController {
         accountTable.getSelectionModel().selectedItemProperty()
                 .addListener((observable, previous, selected) -> loadRecentTransactions(selected));
         loadAccounts();
+        alertList.getItems().setAll(services.notifications().takeAlerts());
+        loadLoanReminders();
+    }
+
+    @FXML
+    private void onStatements() {
+        Navigator.goTo(Navigator.STATEMENT);
+    }
+
+    @FXML
+    private void onLoans() {
+        Navigator.goTo(Navigator.LOANS);
     }
 
     @FXML
@@ -131,8 +147,16 @@ public class DashboardController {
 
     @FXML
     private void onLogout() {
+        services.notifications().takeAlerts();  // the next user must not see this user's alerts
         Session.end();
         Navigator.goTo(Navigator.LOGIN);
+    }
+
+    private void loadLoanReminders() {
+        UiTask.run(() -> services.loans().myLoans(user), loans -> loans.stream()
+                .filter(loan -> loan.status() == LoanStatus.APPROVED)
+                .forEach(loan -> alertList.getItems().add("Reminder: loan #" + loan.id() + " installment of "
+                        + Formats.money(loan.emi()) + " is due (" + loan.remainingInstallments() + " left).")));
     }
 
     private void loadAccounts() {

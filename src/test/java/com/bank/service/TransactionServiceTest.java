@@ -29,6 +29,7 @@ import com.bank.model.Customer;
 import com.bank.model.Transaction;
 import com.bank.model.TransactionType;
 import com.bank.model.User;
+import com.bank.observer.NotificationCenter;
 
 class TransactionServiceTest extends DatabaseTestSupport {
 
@@ -38,7 +39,7 @@ class TransactionServiceTest extends DatabaseTestSupport {
 
     @BeforeEach
     void setUp() throws Exception {
-        transactions = new TransactionService(tx, accountDAO, transactionDAO);
+        transactions = transactionService(new NotificationCenter());
         alice = customer("alice@example.com");
         bob = customer("bob@example.com");
     }

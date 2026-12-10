@@ -22,6 +22,7 @@ import com.bank.model.Customer;
 import com.bank.model.Transaction;
 import com.bank.model.TransactionType;
 import com.bank.model.User;
+import com.bank.observer.NotificationCenter;
 
 class AccountServiceTest extends DatabaseTestSupport {
 
@@ -34,7 +35,7 @@ class AccountServiceTest extends DatabaseTestSupport {
     @BeforeEach
     void setUp() throws Exception {
         accounts = new AccountService(tx, accountDAO, transactionDAO);
-        transactions = new TransactionService(tx, accountDAO, transactionDAO);
+        transactions = transactionService(new NotificationCenter());
         alice = customer("alice@example.com");
         bob = customer("bob@example.com");
         Admin newAdmin = new Admin(0, "Admin", "admin@example.com", "0000000", FAKE_PIN_HASH, 0, false);

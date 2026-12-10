@@ -16,6 +16,7 @@ import com.bank.model.Account;
 import com.bank.model.Transaction;
 import com.bank.model.TransactionType;
 import com.bank.model.User;
+import com.bank.observer.NotificationCenter;
 import com.bank.util.MoneyUtil;
 import com.bank.util.TimeUtil;
 import com.bank.util.TransactionManager;
@@ -34,11 +35,16 @@ public class TransactionService {
     private final TransactionManager tx;
     private final AccountDAO accountDAO;
     private final TransactionDAO transactionDAO;
+    private final FraudDetectionService fraudDetection;
+    private final NotificationCenter notifications;
 
-    public TransactionService(TransactionManager tx, AccountDAO accountDAO, TransactionDAO transactionDAO) {
+    public TransactionService(TransactionManager tx, AccountDAO accountDAO, TransactionDAO transactionDAO,
+                              FraudDetectionService fraudDetection, NotificationCenter notifications) {
         this.tx = tx;
         this.accountDAO = accountDAO;
         this.transactionDAO = transactionDAO;
+        this.fraudDetection = fraudDetection;
+        this.notifications = notifications;
     }
 
     /** @return the account with its new balance */
@@ -53,6 +59,7 @@ public class TransactionService {
             return locked;
         });
         LOG.info("Deposit of " + amount + " into " + accountNumber);
+        notifications.publish(account, TransactionType.DEPOSIT, amount);
         return account;
     }
 
@@ -67,9 +74,11 @@ public class TransactionService {
             record(conn, locked, TransactionType.WITHDRAW, amount, accountNumber, null, now);
             chargePenalty(conn, locked, penalty, now);
             accountDAO.updateBalance(conn, accountNumber, locked.getBalance());
+            fraudDetection.check(conn, accountNumber, TransactionType.WITHDRAW, amount, now);
             return locked;
         });
         LOG.info("Withdrawal of " + amount + " from " + accountNumber);
+        notifications.publish(account, TransactionType.WITHDRAW, amount);
         return account;
     }
 
@@ -84,7 +93,7 @@ public class TransactionService {
             throw new ValidationException("Choose two different accounts.");
         }
 
-        tx.inTransaction(conn -> {
+        Account sender = tx.inTransaction(conn -> {
             // Lock both accounts in a FIXED order: the smaller account number first. If transfers A->B and
             // B->A run at the same time, both lock A first, so they can never each hold one lock while
             // waiting forever for the other one (a "deadlock").
@@ -105,9 +114,11 @@ public class TransactionService {
             chargePenalty(conn, from, penalty, now);
             accountDAO.updateBalance(conn, fromNumber, from.getBalance());
             accountDAO.updateBalance(conn, target, to.getBalance());
-            return null;
+            fraudDetection.check(conn, fromNumber, TransactionType.TRANSFER, amount, now);
+            return from;
         });
         LOG.info("Transfer of " + amount + " from " + fromNumber + " to " + target);
+        notifications.publish(sender, TransactionType.TRANSFER, amount);
     }
 
     /** Newest first. Used for the mini statement. */

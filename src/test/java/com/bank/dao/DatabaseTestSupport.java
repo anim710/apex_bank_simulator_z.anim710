@@ -17,6 +17,9 @@ import com.bank.exception.BankException;
 import com.bank.model.Account;
 import com.bank.model.AccountType;
 import com.bank.model.Customer;
+import com.bank.observer.NotificationCenter;
+import com.bank.service.FraudDetectionService;
+import com.bank.service.TransactionService;
 import com.bank.util.AccountFactory;
 import com.bank.util.DatabaseConnection;
 import com.bank.util.DatabaseMigrator;
@@ -69,6 +72,12 @@ public abstract class DatabaseTestSupport {
             }
             statement.execute("SET FOREIGN_KEY_CHECKS = 1");
         }
+    }
+
+    /** A real TransactionService wired like the app does it, with the given notification center. */
+    protected static TransactionService transactionService(NotificationCenter notifications) {
+        return new TransactionService(tx, accountDAO, transactionDAO,
+                new FraudDetectionService(tx, fraudFlagDAO, transactionDAO), notifications);
     }
 
     protected static long createCustomer(String email) throws BankException {
