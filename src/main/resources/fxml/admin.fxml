@@ -178,6 +178,7 @@
                         <HBox spacing="10">
                             <Button text="Approve" styleClass="success-soft" onAction="#onApproveLoan"/>
                             <Button text="Reject" styleClass="danger-soft" onAction="#onRejectLoan"/>
+                            <Button fx:id="reviewLoanButton" text="AI review" onAction="#onReviewLoan"/>
                         </HBox>
                     </VBox>
                 </Tab>
@@ -224,6 +225,7 @@
                                 <TableView fx:constant="CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN"/>
                             </columnResizePolicy>
                         </TableView>
+                        <Button fx:id="explainFlagButton" text="Explain selected flag (AI)" onAction="#onExplainFlag"/>
                     </VBox>
                 </Tab>
             </TabPane>

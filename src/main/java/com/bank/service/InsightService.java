@@ -1,16 +1,25 @@
 package com.bank.service;
 
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.time.YearMonth;
+import java.util.List;
 import java.util.logging.Logger;
 
 import com.bank.ai.AiClient;
 import com.bank.dao.AccountDAO;
+import com.bank.dao.LoanDAO;
+import com.bank.dao.TransactionDAO;
 import com.bank.exception.AccountNotFoundException;
 import com.bank.exception.AiUnavailableException;
 import com.bank.exception.BankException;
 import com.bank.model.Account;
+import com.bank.model.FraudFlag;
+import com.bank.model.Loan;
+import com.bank.model.Transaction;
 import com.bank.model.User;
 import com.bank.service.ReportService.MonthlySummary;
+import com.bank.util.TimeUtil;
 import com.bank.util.TransactionManager;
 
 /**
@@ -26,15 +35,27 @@ public class InsightService {
 
     private static final Logger LOG = Logger.getLogger(InsightService.class.getName());
 
+    /** How far back the history sent with a fraud flag goes. */
+    static final int FLAG_HISTORY_DAYS = 7;
+    /** How far back the history sent with a loan request goes. */
+    static final int LOAN_HISTORY_DAYS = 90;
+    /** Most transaction lines sent in one prompt (the newest ones), to keep requests small. */
+    static final int MAX_ROWS_SENT = 30;
+
     private final TransactionManager tx;
     private final AccountDAO accountDAO;
+    private final TransactionDAO transactionDAO;
+    private final LoanDAO loanDAO;
     private final ReportService reports;
     private final AiClient aiOrNull;
 
     /** @param aiOrNull the AI service, or null when AI is switched off in app.properties */
-    public InsightService(TransactionManager tx, AccountDAO accountDAO, ReportService reports, AiClient aiOrNull) {
+    public InsightService(TransactionManager tx, AccountDAO accountDAO, TransactionDAO transactionDAO, LoanDAO loanDAO,
+                          ReportService reports, AiClient aiOrNull) {
         this.tx = tx;
         this.accountDAO = accountDAO;
+        this.transactionDAO = transactionDAO;
+        this.loanDAO = loanDAO;
         this.reports = reports;
         this.aiOrNull = aiOrNull;
     }
@@ -57,6 +78,92 @@ public class InsightService {
         return ask(BASE_INSTRUCTIONS + "Explain the customer's month in 2 to 4 short sentences, under 80 words: "
                 + "where most money came from and went, the biggest change from last month, and one practical tip.",
                 prompt);
+    }
+
+    /** Admin only: whether a fraud flag looks risky or harmless, based on the account's recent activity. */
+    public String explainFlag(User admin, FraudFlag flag) throws BankException {
+        AccessGuard.requireAdmin(admin);
+        LocalDateTime until = flag.createdAt().plusMinutes(1);
+        AccountHistory data = history(flag.accountNumber(), until.minusDays(FLAG_HISTORY_DAYS), until);
+        String prompt = "Flag reason: " + flag.reason() + "\n"
+                + "Flagged at: " + TimeUtil.formatLocal(flag.createdAt()) + "\n"
+                + "Account type: " + data.account().getType().name() + "\n"
+                + "Balance now: " + data.account().getBalance().toPlainString() + "\n"
+                + "Transactions in the " + FLAG_HISTORY_DAYS + " days up to the flag (time | type | in/out | amount):\n"
+                + listRows(data.rows());
+        return ask(BASE_INSTRUCTIONS + "You help a bank admin review a fraud flag. In under 90 words, say whether "
+                + "the pattern looks risky or likely harmless and why, then suggest one next step for the admin, "
+                + "such as contacting the customer, watching the account or freezing it. You only advise.", prompt);
+    }
+
+    /** Admin only: a suggestion to approve or reject a loan request, with short reasons. */
+    public String reviewLoan(User admin, Loan loan) throws BankException {
+        AccessGuard.requireAdmin(admin);
+        LocalDateTime now = TimeUtil.nowUtc();
+        AccountHistory data = history(loan.accountNumber(), now.minusDays(LOAN_HISTORY_DAYS), now);
+        List<Loan> otherLoans = tx.inTransaction(conn -> loanDAO.findByCustomer(conn, loan.customerId())).stream()
+                .filter(other -> other.id() != loan.id())
+                .toList();
+        BigDecimal moneyIn = BigDecimal.ZERO;
+        BigDecimal moneyOut = BigDecimal.ZERO;
+        for (Transaction row : data.rows()) {
+            if (row.isDebit()) {
+                moneyOut = moneyOut.add(row.amount());
+            } else {
+                moneyIn = moneyIn.add(row.amount());
+            }
+        }
+        StringBuilder prompt = new StringBuilder()
+                .append("Requested amount: ").append(loan.amount().toPlainString()).append('\n')
+                .append("Months: ").append(loan.months()).append('\n')
+                .append("Yearly interest rate: ").append(loan.interestRate().toPlainString()).append('\n')
+                .append("Monthly installment (EMI): ").append(loan.emi().toPlainString()).append('\n')
+                .append("Account type: ").append(data.account().getType().name()).append('\n')
+                .append("Balance now: ").append(data.account().getBalance().toPlainString()).append('\n')
+                .append("Last ").append(LOAN_HISTORY_DAYS).append(" days: money in ").append(moneyIn.toPlainString())
+                .append(", money out ").append(moneyOut.toPlainString())
+                .append(", ").append(data.rows().size()).append(" transactions\n")
+                .append("Other loans of this customer:\n");
+        if (otherLoans.isEmpty()) {
+            prompt.append("  (none)\n");
+        }
+        for (Loan other : otherLoans) {
+            prompt.append("  amount ").append(other.amount().toPlainString())
+                    .append(", status ").append(other.status().name())
+                    .append(", installments paid ").append(other.paidInstallments()).append(" of ").append(other.months())
+                    .append('\n');
+        }
+        return ask(BASE_INSTRUCTIONS + "You help a bank admin review a loan request. Start with exactly one of "
+                + "'Suggestion: approve', 'Suggestion: reject' or 'Suggestion: needs more information', then give at "
+                + "most three short reasons in sentences, under 100 words in total. You only advise; the admin decides.",
+                prompt.toString());
+    }
+
+    /** One account and its history between two UTC times, oldest first. */
+    private record AccountHistory(Account account, List<Transaction> rows) {
+    }
+
+    private AccountHistory history(String accountNumber, LocalDateTime fromUtc, LocalDateTime toUtc)
+            throws BankException {
+        return tx.inTransaction(conn -> new AccountHistory(
+                accountDAO.findByNumber(conn, accountNumber)
+                        .orElseThrow(() -> new AccountNotFoundException(accountNumber)),
+                transactionDAO.search(conn, accountNumber, fromUtc, toUtc, null)));
+    }
+
+    /** The newest MAX_ROWS_SENT rows as "time | type | in/out | amount" lines, without account numbers. */
+    static String listRows(List<Transaction> rows) {
+        if (rows.isEmpty()) {
+            return "  (none)\n";
+        }
+        StringBuilder lines = new StringBuilder();
+        for (Transaction row : rows.subList(Math.max(0, rows.size() - MAX_ROWS_SENT), rows.size())) {
+            lines.append("  ").append(TimeUtil.formatLocal(row.createdAt()))
+                    .append(" | ").append(row.type().name())
+                    .append(" | ").append(row.isDebit() ? "out" : "in")
+                    .append(" | ").append(row.amount().toPlainString()).append('\n');
+        }
+        return lines.toString();
     }
 
     static String describe(MonthlySummary summary) {

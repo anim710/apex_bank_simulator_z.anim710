@@ -10,6 +10,7 @@ import com.bank.dao.JdbcFraudFlagDAO;
 import com.bank.dao.JdbcInterestRunDAO;
 import com.bank.dao.JdbcLoanDAO;
 import com.bank.dao.JdbcTransactionDAO;
+import com.bank.dao.LoanDAO;
 import com.bank.dao.TransactionDAO;
 import com.bank.observer.LargeWithdrawalAlert;
 import com.bank.observer.LowBalanceAlert;
@@ -33,6 +34,7 @@ public record Services(AuthService auth, AccountService accounts, TransactionSer
         TransactionManager tx = new TransactionManager(database);
         AccountDAO accountDAO = new JdbcAccountDAO();
         TransactionDAO transactionDAO = new JdbcTransactionDAO();
+        LoanDAO loanDAO = new JdbcLoanDAO();
 
         NotificationCenter notifications = new NotificationCenter();
         notifications.subscribe(new LowBalanceAlert(LOW_BALANCE_ALERT, notifications::addAlert));
@@ -45,10 +47,10 @@ public record Services(AuthService auth, AccountService accounts, TransactionSer
                 new AccountService(tx, accountDAO, transactionDAO),
                 new TransactionService(tx, accountDAO, transactionDAO, fraud, notifications),
                 new InterestService(tx, accountDAO, transactionDAO, new JdbcInterestRunDAO()),
-                new LoanService(tx, new JdbcLoanDAO(), accountDAO, transactionDAO),
+                new LoanService(tx, loanDAO, accountDAO, transactionDAO),
                 reports,
                 fraud,
                 notifications,
-                new InsightService(tx, accountDAO, reports, aiOrNull));
+                new InsightService(tx, accountDAO, transactionDAO, loanDAO, reports, aiOrNull));
     }
 }

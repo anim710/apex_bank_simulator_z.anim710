@@ -127,6 +127,10 @@ public class AdminController {
     private TableColumn<Transaction, String> historyBalanceColumn;
 
     @FXML
+    private Button reviewLoanButton;
+    @FXML
+    private Button explainFlagButton;
+    @FXML
     private TableView<FraudFlag> flagTable;
     @FXML
     private TableColumn<FraudFlag, String> flagTimeColumn;
@@ -189,6 +193,11 @@ public class AdminController {
         flagAccountColumn.setCellValueFactory(row -> text(row.getValue().accountNumber()));
         flagReasonColumn.setCellValueFactory(row -> text(row.getValue().reason()));
 
+        boolean aiOn = services.insights().isEnabled();
+        for (Button button : List.of(reviewLoanButton, explainFlagButton)) {
+            button.setVisible(aiOn);
+            button.setManaged(aiOn);
+        }
         onRefresh();
     }
 
@@ -280,6 +289,38 @@ public class AdminController {
                 return null;
             }, done -> onRefresh());
         }
+    }
+
+    @FXML
+    private void onReviewLoan() {
+        Loan selected = selectedLoan();
+        if (selected != null) {
+            askAi(reviewLoanButton, () -> services.insights().reviewLoan(admin, selected),
+                    "AI review of loan #" + selected.id());
+        }
+    }
+
+    @FXML
+    private void onExplainFlag() {
+        FraudFlag selected = flagTable.getSelectionModel().getSelectedItem();
+        if (selected == null) {
+            Dialogs.error("Select a fraud flag first.");
+            return;
+        }
+        askAi(explainFlagButton, () -> services.insights().explainFlag(admin, selected),
+                "AI view of the flag on account " + selected.accountNumber());
+    }
+
+    /** Runs an AI question in the background; the button stays disabled until the answer arrives. */
+    private static void askAi(Button button, UiTask.Work<String> question, String title) {
+        button.setDisable(true);
+        UiTask.run(question, answer -> {
+            button.setDisable(false);
+            Dialogs.info(title + "\n\n" + answer + "\n\n(AI suggestion only. The decision is yours.)");
+        }, problem -> {
+            button.setDisable(false);
+            Dialogs.error(problem);
+        });
     }
 
     @FXML
