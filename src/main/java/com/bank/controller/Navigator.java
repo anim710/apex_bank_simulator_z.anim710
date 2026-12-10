@@ -31,6 +31,7 @@ public final class Navigator {
 
     private static Stage stage;
     private static Services services;
+    private static Runnable onLeave = () -> { };
 
     private Navigator() {
     }
@@ -40,7 +41,14 @@ public final class Navigator {
         services = appServices;
     }
 
+    /** Runs once when the current screen is replaced, e.g. to stop a timer the screen started. */
+    public static void onLeave(Runnable cleanup) {
+        onLeave = cleanup;
+    }
+
     public static void goTo(String screen) {
+        onLeave.run();
+        onLeave = () -> { };
         FXMLLoader loader = new FXMLLoader(Navigator.class.getResource(FXML_FOLDER + screen));
         loader.setControllerFactory(Navigator::createController);
         try {

@@ -2,8 +2,11 @@ package com.bank.service;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -38,6 +41,23 @@ class LoanServiceTest extends DatabaseTestSupport {
         admin = new Admin(adminId, "Admin", "admin@example.com", "0000000", FAKE_PIN_HASH, 0, false);
         createAccount(AccountType.SAVINGS, alice.getId(), ALICE_SAVINGS, "0.00");
         createAccount(AccountType.FIXED_DEPOSIT, alice.getId(), ALICE_FIXED, "5000.00");
+    }
+
+    @Test
+    void reminderOnlyWhenAnInstallmentIsDueSoonOrOverdue() {
+        Loan loan = new Loan(7, 1, "1000000001", new BigDecimal("3000.00"), LoanService.YEARLY_RATE, 3,
+                new BigDecimal("1020.07"), 0, LoanStatus.APPROVED, LocalDateTime.of(2026, 1, 10, 9, 0));
+        // First installment is due one month after the request: 2026-02-10.
+
+        assertTrue(LoanService.reminderFor(loan, LocalDate.of(2026, 2, 6)).isEmpty());
+        assertEquals("Loan #7: installment of 1020.07 is due on 2026-02-10.",
+                LoanService.reminderFor(loan, LocalDate.of(2026, 2, 7)).orElseThrow());
+        assertEquals("Loan #7: installment of 1020.07 is OVERDUE since 2026-02-10.",
+                LoanService.reminderFor(loan, LocalDate.of(2026, 2, 11)).orElseThrow());
+
+        Loan pending = new Loan(8, 1, "1000000001", new BigDecimal("3000.00"), LoanService.YEARLY_RATE, 3,
+                new BigDecimal("1020.07"), 0, LoanStatus.PENDING, LocalDateTime.of(2026, 1, 10, 9, 0));
+        assertTrue(LoanService.reminderFor(pending, LocalDate.of(2026, 3, 1)).isEmpty());
     }
 
     @Test
@@ -107,7 +127,7 @@ class LoanServiceTest extends DatabaseTestSupport {
     }
 
     private static User customer(String email) throws Exception {
-        return new Customer(createCustomer(email), "Test User", email, "01700000000", FAKE_PIN_HASH, 0, false);
+        return new Customer(createCustomer(email), "Test User", email, "01700000000", null, FAKE_PIN_HASH, 0, false);
     }
 
     private static BigDecimal money(String value) {

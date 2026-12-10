@@ -51,4 +51,5 @@
 
 .alert-list {
     -fx-pref-height: 90;
+    -fx-min-height: 90;
 }

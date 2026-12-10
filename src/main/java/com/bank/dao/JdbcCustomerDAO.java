@@ -17,21 +17,22 @@ import com.bank.util.TimeUtil;
 public class JdbcCustomerDAO implements CustomerDAO {
 
     private static final String SELECT =
-            "SELECT id, name, email, phone, pin_hash, failed_attempts, is_locked, role FROM customers";
+            "SELECT id, name, email, phone, nid, pin_hash, failed_attempts, is_locked, role FROM customers";
 
     @Override
     public long save(Connection conn, User user) throws SQLException {
-        String sql = "INSERT INTO customers (name, email, phone, pin_hash, failed_attempts, is_locked, role, created_at)"
-                + " VALUES (?, ?, ?, ?, ?, ?, ?, ?)";
+        String sql = "INSERT INTO customers (name, email, phone, nid, pin_hash, failed_attempts, is_locked, role,"
+                + " created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)";
         try (PreparedStatement ps = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
             ps.setString(1, user.getName());
             ps.setString(2, user.getEmail());
             ps.setString(3, user.getPhone());
-            ps.setString(4, user.getPinHash());
-            ps.setInt(5, user.getFailedLoginAttempts());
-            ps.setBoolean(6, user.isLocked());
-            ps.setString(7, user.getRole().name());
-            ps.setObject(8, TimeUtil.nowUtc());
+            ps.setString(4, user instanceof Customer customer ? customer.getNid() : null);
+            ps.setString(5, user.getPinHash());
+            ps.setInt(6, user.getFailedLoginAttempts());
+            ps.setBoolean(7, user.isLocked());
+            ps.setString(8, user.getRole().name());
+            ps.setObject(9, TimeUtil.nowUtc());
             ps.executeUpdate();
             try (ResultSet keys = ps.getGeneratedKeys()) {
                 keys.next();
@@ -86,6 +87,12 @@ public class JdbcCustomerDAO implements CustomerDAO {
     }
 
     @Override
+    public boolean nidExists(Connection conn, String nid) throws SQLException {
+        return JdbcHelper.queryOne(conn, "SELECT 1 FROM customers WHERE nid = ?", ps -> ps.setString(1, nid),
+                rs -> true).isPresent();
+    }
+
+    @Override
     public boolean adminExists(Connection conn) throws SQLException {
         return JdbcHelper.queryOne(conn, "SELECT 1 FROM customers WHERE role = 'ADMIN' LIMIT 1",
                 JdbcHelper.NO_PARAMS, rs -> true).isPresent();
@@ -102,6 +109,6 @@ public class JdbcCustomerDAO implements CustomerDAO {
         if (Role.valueOf(rs.getString("role")) == Role.ADMIN) {
             return new Admin(id, name, email, phone, pinHash, failedAttempts, locked);
         }
-        return new Customer(id, name, email, phone, pinHash, failedAttempts, locked);
+        return new Customer(id, name, email, phone, rs.getString("nid"), pinHash, failedAttempts, locked);
     }
 }

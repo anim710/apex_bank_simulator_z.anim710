@@ -15,6 +15,8 @@ public class RegisterController {
     @FXML
     private TextField phoneField;
     @FXML
+    private TextField nidField;
+    @FXML
     private PasswordField pinField;
     @FXML
     private PasswordField confirmPinField;
@@ -34,8 +36,9 @@ public class RegisterController {
         String name = nameField.getText();
         String email = emailField.getText();
         String phone = phoneField.getText();
+        String nid = nidField.getText();
         String pin = pinField.getText();
-        UiTask.run(() -> services.auth().register(name, email, phone, pin), user -> {
+        UiTask.run(() -> services.auth().register(name, email, phone, nid, pin), user -> {
             Dialogs.info("Welcome, " + user.getName() + "! You can log in now.");
             Navigator.goTo(Navigator.LOGIN);
         });

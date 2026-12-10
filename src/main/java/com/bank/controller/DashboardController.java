@@ -1,6 +1,13 @@
 package com.bank.controller;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
+
+import javafx.animation.Animation;
+import javafx.animation.KeyFrame;
+import javafx.animation.Timeline;
 
 import javafx.beans.property.ReadOnlyStringWrapper;
 import javafx.fxml.FXML;
@@ -8,13 +15,14 @@ import javafx.scene.control.Label;
 import javafx.scene.control.ListView;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
+import javafx.util.Duration;
 
 import com.bank.exception.AccountLockedException;
 import com.bank.exception.ValidationException;
 import com.bank.model.Account;
-import com.bank.model.LoanStatus;
 import com.bank.model.Transaction;
 import com.bank.model.User;
+import com.bank.service.LoanService;
 import com.bank.service.Services;
 import com.bank.util.MoneyUtil;
 import com.bank.util.Session;
@@ -22,6 +30,7 @@ import com.bank.util.Session;
 public class DashboardController {
 
     private static final int MINI_STATEMENT_SIZE = 5;
+    private static final Duration ALERT_CHECK_INTERVAL = Duration.minutes(1);
 
     @FXML
     private Label welcomeLabel;
@@ -50,6 +59,8 @@ public class DashboardController {
 
     private final Services services;
     private final User user = Session.currentUser();
+    /** Alerts already taken from the notification center during this visit to the dashboard. */
+    private final List<String> alerts = new ArrayList<>();
 
     public DashboardController(Services services) {
         this.services = services;
@@ -72,8 +83,8 @@ public class DashboardController {
         accountTable.getSelectionModel().selectedItemProperty()
                 .addListener((observable, previous, selected) -> loadRecentTransactions(selected));
         loadAccounts();
-        alertList.getItems().setAll(services.notifications().takeAlerts(user.getId()));
-        loadLoanReminders();
+        refreshAlerts();
+        startAlertTimer();
     }
 
     @FXML
@@ -151,11 +162,22 @@ public class DashboardController {
         Navigator.goTo(Navigator.LOGIN);
     }
 
-    private void loadLoanReminders() {
-        UiTask.run(() -> services.loans().myLoans(user), loans -> loans.stream()
-                .filter(loan -> loan.status() == LoanStatus.APPROVED)
-                .forEach(loan -> alertList.getItems().add("Reminder: loan #" + loan.id() + " installment of "
-                        + Formats.money(loan.emi()) + " is due (" + loan.remainingInstallments() + " left).")));
+    /** Checks for new alerts and due loan installments every minute while the dashboard is open. */
+    private void startAlertTimer() {
+        Timeline timer = new Timeline(new KeyFrame(ALERT_CHECK_INTERVAL, event -> refreshAlerts()));
+        timer.setCycleCount(Animation.INDEFINITE);
+        timer.play();
+        Navigator.onLeave(timer::stop);
+    }
+
+    private void refreshAlerts() {
+        alerts.addAll(services.notifications().takeAlerts(user.getId()));
+        UiTask.run(() -> services.loans().myLoans(user), loans -> {
+            List<String> shown = new ArrayList<>(alerts);
+            LocalDate today = LocalDate.now();
+            loans.forEach(loan -> LoanService.reminderFor(loan, today).ifPresent(shown::add));
+            alertList.getItems().setAll(shown);
+        });
     }
 
     private void loadAccounts() {

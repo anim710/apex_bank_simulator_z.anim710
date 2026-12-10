@@ -28,6 +28,8 @@ public class AuthService {
     private static final Logger LOG = Logger.getLogger(AuthService.class.getName());
     private static final Pattern EMAIL = Pattern.compile("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$");
     private static final Pattern PHONE = Pattern.compile("^\\+?[0-9]{7,15}$");
+    /** Bangladeshi NIDs have 10 digits (smart card), 13 or 17 digits (older paper cards). */
+    private static final Pattern NID = Pattern.compile("^([0-9]{10}|[0-9]{13}|[0-9]{17})$");
     private static final Pattern PIN = Pattern.compile("^[0-9]{4,6}$");
     private static final int MAX_NAME_LENGTH = 100;
     private static final int MAX_EMAIL_LENGTH = 150;
@@ -42,10 +44,11 @@ public class AuthService {
         this.customerDAO = customerDAO;
     }
 
-    public User register(String name, String email, String phone, String pin) throws BankException {
+    public User register(String name, String email, String phone, String nid, String pin) throws BankException {
         String cleanName = requireName(name);
         String cleanEmail = requireEmail(email);
         String cleanPhone = requirePhone(phone);
+        String cleanNid = requireNid(nid);
         requirePinFormat(pin);
         String pinHash = PasswordUtil.hash(pin);
 
@@ -53,10 +56,14 @@ public class AuthService {
             if (customerDAO.findByEmail(conn, cleanEmail).isPresent()) {
                 throw new ValidationException("An account with this email already exists.");
             }
-            return customerDAO.save(conn, new Customer(0, cleanName, cleanEmail, cleanPhone, pinHash, 0, false));
+            if (customerDAO.nidExists(conn, cleanNid)) {
+                throw new ValidationException("This NID is already registered.");
+            }
+            return customerDAO.save(conn,
+                    new Customer(0, cleanName, cleanEmail, cleanPhone, cleanNid, pinHash, 0, false));
         });
         LOG.info("Registered customer id=" + id);
-        return new Customer(id, cleanName, cleanEmail, cleanPhone, pinHash, 0, false);
+        return new Customer(id, cleanName, cleanEmail, cleanPhone, cleanNid, pinHash, 0, false);
     }
 
     /**
@@ -204,6 +211,14 @@ public class AuthService {
         String clean = phone == null ? "" : phone.replace(" ", "").replace("-", "");
         if (!PHONE.matcher(clean).matches()) {
             throw new ValidationException("Enter a valid phone number (7 to 15 digits).");
+        }
+        return clean;
+    }
+
+    private static String requireNid(String nid) throws ValidationException {
+        String clean = nid == null ? "" : nid.replace(" ", "").replace("-", "");
+        if (!NID.matcher(clean).matches()) {
+            throw new ValidationException("NID must be 10, 13 or 17 digits.");
         }
         return clean;
     }

@@ -8,9 +8,14 @@ import java.math.BigDecimal;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.YearMonth;
+import java.util.Collections;
 import java.util.List;
 
+import org.apache.pdfbox.Loader;
+import org.apache.pdfbox.pdmodel.PDDocument;
+import org.apache.pdfbox.text.PDFTextStripper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -20,6 +25,7 @@ import com.bank.exception.PermissionDeniedException;
 import com.bank.exception.ValidationException;
 import com.bank.model.AccountType;
 import com.bank.model.Customer;
+import com.bank.model.Transaction;
 import com.bank.model.TransactionType;
 import com.bank.model.User;
 import com.bank.observer.NotificationCenter;
@@ -86,8 +92,38 @@ class ReportServiceTest extends DatabaseTestSupport {
         assertTrue(lines.get(3).contains(",TRANSFER,-20.00," + ALICE + "," + BOB + ",50.00"), lines.get(3));
     }
 
+    @Test
+    void pdfExportContainsEveryTransaction(@TempDir Path folder) throws Exception {
+        Path file = folder.resolve("statement.pdf");
+
+        reports.exportPdf(alice, ALICE, TODAY, TODAY, file);
+
+        try (PDDocument pdf = Loader.loadPDF(file.toFile())) {
+            String text = new PDFTextStripper().getText(pdf);
+            assertTrue(text.contains("Account " + ALICE), text);
+            assertTrue(text.contains("+100.00"), text);
+            assertTrue(text.contains("-30.00"), text);
+            assertTrue(text.contains("-20.00"), text);
+        }
+    }
+
+    @Test
+    void longPdfStatementsContinueOnNewPages(@TempDir Path folder) throws Exception {
+        Transaction row = new Transaction(1, ALICE, TransactionType.DEPOSIT, money("1.00"), null, ALICE,
+                money("1.00"), LocalDateTime.of(2026, 1, 1, 10, 0));
+        Path file = folder.resolve("long.pdf");
+
+        StatementPdf.write(ALICE, TODAY, TODAY, Collections.nCopies(120, row), file);
+
+        try (PDDocument pdf = Loader.loadPDF(file.toFile())) {
+            assertTrue(pdf.getNumberOfPages() >= 3, "pages: " + pdf.getNumberOfPages());
+            String text = new PDFTextStripper().getText(pdf);
+            assertEquals(120, text.split("\\+1\\.00", -1).length - 1);
+        }
+    }
+
     private static User customer(String email) throws Exception {
-        return new Customer(createCustomer(email), "Test User", email, "01700000000", FAKE_PIN_HASH, 0, false);
+        return new Customer(createCustomer(email), "Test User", email, "01700000000", null, FAKE_PIN_HASH, 0, false);
     }
 
     private static BigDecimal money(String value) {

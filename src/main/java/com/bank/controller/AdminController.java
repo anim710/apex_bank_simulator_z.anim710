@@ -7,10 +7,14 @@ import javafx.fxml.FXML;
 import javafx.scene.control.Label;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
+import javafx.scene.control.TextField;
 
 import com.bank.model.Account;
+import com.bank.model.Customer;
 import com.bank.model.FraudFlag;
 import com.bank.model.Loan;
+import com.bank.model.Transaction;
+import com.bank.model.TransactionType;
 import com.bank.model.User;
 import com.bank.service.InterestService;
 import com.bank.service.Services;
@@ -20,6 +24,7 @@ import com.bank.util.Session;
 public class AdminController {
 
     private static final int FRAUD_FLAGS_SHOWN = 100;
+    private static final int TRANSACTIONS_SHOWN = 50;
 
     @FXML
     private Label welcomeLabel;
@@ -38,6 +43,8 @@ public class AdminController {
     private TableColumn<User, String> userEmailColumn;
     @FXML
     private TableColumn<User, String> userPhoneColumn;
+    @FXML
+    private TableColumn<User, String> userNidColumn;
     @FXML
     private TableColumn<User, String> userRoleColumn;
     @FXML
@@ -72,6 +79,25 @@ public class AdminController {
     private TableColumn<Loan, String> loanEmiColumn;
 
     @FXML
+    private TextField historyAccountField;
+    @FXML
+    private TableView<Transaction> historyTable;
+    @FXML
+    private TableColumn<Transaction, String> historyIdColumn;
+    @FXML
+    private TableColumn<Transaction, String> historyTimeColumn;
+    @FXML
+    private TableColumn<Transaction, String> historyTypeColumn;
+    @FXML
+    private TableColumn<Transaction, String> historyAmountColumn;
+    @FXML
+    private TableColumn<Transaction, String> historyFromColumn;
+    @FXML
+    private TableColumn<Transaction, String> historyToColumn;
+    @FXML
+    private TableColumn<Transaction, String> historyBalanceColumn;
+
+    @FXML
     private TableView<FraudFlag> flagTable;
     @FXML
     private TableColumn<FraudFlag, String> flagTimeColumn;
@@ -97,6 +123,8 @@ public class AdminController {
         userNameColumn.setCellValueFactory(row -> text(row.getValue().getName()));
         userEmailColumn.setCellValueFactory(row -> text(row.getValue().getEmail()));
         userPhoneColumn.setCellValueFactory(row -> text(row.getValue().getPhone()));
+        userNidColumn.setCellValueFactory(row -> text(row.getValue() instanceof Customer customer
+                && customer.getNid() != null ? customer.getNid() : "-"));
         userRoleColumn.setCellValueFactory(row -> text(row.getValue().getRole().name()));
         userLockedColumn.setCellValueFactory(row -> text(row.getValue().isLocked() ? "LOCKED" : "ok"));
 
@@ -112,6 +140,14 @@ public class AdminController {
         loanAmountColumn.setCellValueFactory(row -> text(Formats.money(row.getValue().amount())));
         loanMonthsColumn.setCellValueFactory(row -> text(String.valueOf(row.getValue().months())));
         loanEmiColumn.setCellValueFactory(row -> text(Formats.money(row.getValue().emi())));
+
+        historyIdColumn.setCellValueFactory(row -> text("#" + row.getValue().id()));
+        historyTimeColumn.setCellValueFactory(row -> text(Formats.time(row.getValue().createdAt())));
+        historyTypeColumn.setCellValueFactory(row -> text(row.getValue().type().name()));
+        historyAmountColumn.setCellValueFactory(row -> text(Formats.signedAmount(row.getValue())));
+        historyFromColumn.setCellValueFactory(row -> text(orDash(row.getValue().fromAccount())));
+        historyToColumn.setCellValueFactory(row -> text(orDash(row.getValue().toAccount())));
+        historyBalanceColumn.setCellValueFactory(row -> text(Formats.money(row.getValue().balanceAfter())));
 
         flagTimeColumn.setCellValueFactory(row -> text(Formats.time(row.getValue().createdAt())));
         flagAccountColumn.setCellValueFactory(row -> text(row.getValue().accountNumber()));
@@ -202,6 +238,34 @@ public class AdminController {
     }
 
     @FXML
+    private void onLoadHistory() {
+        String accountNumber = historyAccountField.getText();
+        UiTask.run(() -> services.transactions().recentTransactionsForAdmin(admin, accountNumber, TRANSACTIONS_SHOWN),
+                rows -> historyTable.getItems().setAll(rows));
+    }
+
+    @FXML
+    private void onReverse() {
+        Transaction selected = historyTable.getSelectionModel().getSelectedItem();
+        if (selected == null) {
+            Dialogs.error("Select a transaction first.");
+            return;
+        }
+        String what = selected.type() == TransactionType.TRANSFER ? "both sides of transfer" : "transaction";
+        if (!Dialogs.confirm("Reverse " + what + " #" + selected.id() + " of " + Formats.money(selected.amount())
+                + "? This writes a REVERSAL row that moves the money back.")) {
+            return;
+        }
+        UiTask.run(() -> {
+            services.transactions().reverse(admin, selected.id());
+            return null;
+        }, done -> {
+            onLoadHistory();
+            onRefresh();
+        });
+    }
+
+    @FXML
     private void onLogout() {
         Session.end();
         Navigator.goTo(Navigator.LOGIN);
@@ -227,6 +291,10 @@ public class AdminController {
         return "Monthly run for " + month + " is done.\n"
                 + "Interest paid to " + summary.interestPayments() + " accounts: " + Formats.money(summary.totalInterest())
                 + "\nFees charged to " + summary.fees() + " accounts: " + Formats.money(summary.totalFees());
+    }
+
+    private static String orDash(String value) {
+        return value == null ? "-" : value;
     }
 
     private static ReadOnlyStringWrapper text(String value) {

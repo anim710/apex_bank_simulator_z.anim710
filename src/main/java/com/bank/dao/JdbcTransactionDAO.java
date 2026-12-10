@@ -6,6 +6,7 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Optional;
 
 import com.bank.model.Transaction;
 import com.bank.model.TransactionType;
@@ -28,6 +29,46 @@ public class JdbcTransactionDAO implements TransactionDAO {
             ps.setBigDecimal(6, transaction.balanceAfter());
             ps.setObject(7, transaction.createdAt());
         });
+    }
+
+    @Override
+    public void saveReversal(Connection conn, Transaction reversal, long reversesId) throws SQLException {
+        String sql = "INSERT INTO transactions (account_number, type, amount, from_account, to_account,"
+                + " balance_after, created_at, reverses_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)";
+        JdbcHelper.update(conn, sql, ps -> {
+            ps.setString(1, reversal.accountNumber());
+            ps.setString(2, TransactionType.REVERSAL.name());
+            ps.setBigDecimal(3, reversal.amount());
+            ps.setString(4, reversal.fromAccount());
+            ps.setString(5, reversal.toAccount());
+            ps.setBigDecimal(6, reversal.balanceAfter());
+            ps.setObject(7, reversal.createdAt());
+            ps.setLong(8, reversesId);
+        });
+    }
+
+    @Override
+    public Optional<Transaction> findById(Connection conn, long id) throws SQLException {
+        return JdbcHelper.queryOne(conn, SELECT + " WHERE id = ?", ps -> ps.setLong(1, id), JdbcTransactionDAO::map);
+    }
+
+    @Override
+    public Optional<Transaction> findTransferPartner(Connection conn, Transaction transfer) throws SQLException {
+        long partnerId = transfer.isDebit() ? transfer.id() + 1 : transfer.id() - 1;
+        String sql = SELECT + " WHERE id = ? AND type = 'TRANSFER' AND from_account = ? AND to_account = ?"
+                + " AND amount = ?";
+        return JdbcHelper.queryOne(conn, sql, ps -> {
+            ps.setLong(1, partnerId);
+            ps.setString(2, transfer.fromAccount());
+            ps.setString(3, transfer.toAccount());
+            ps.setBigDecimal(4, transfer.amount());
+        }, JdbcTransactionDAO::map);
+    }
+
+    @Override
+    public boolean isReversed(Connection conn, long id) throws SQLException {
+        return JdbcHelper.queryOne(conn, "SELECT 1 FROM transactions WHERE reverses_id = ?",
+                ps -> ps.setLong(1, id), rs -> true).isPresent();
     }
 
     @Override

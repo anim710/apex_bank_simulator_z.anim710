@@ -27,7 +27,8 @@ public class ReportService {
 
     /** Money totals for one account over one month. */
     public record MonthlySummary(BigDecimal deposited, BigDecimal withdrawn, BigDecimal transferredIn,
-                                 BigDecimal transferredOut, BigDecimal interest, BigDecimal fees) {
+                                 BigDecimal transferredOut, BigDecimal interest, BigDecimal fees,
+                                 BigDecimal reversedIn, BigDecimal reversedOut) {
 
         public static MonthlySummary of(List<Transaction> rows) {
             BigDecimal deposited = BigDecimal.ZERO;
@@ -36,6 +37,8 @@ public class ReportService {
             BigDecimal transferredOut = BigDecimal.ZERO;
             BigDecimal interest = BigDecimal.ZERO;
             BigDecimal fees = BigDecimal.ZERO;
+            BigDecimal reversedIn = BigDecimal.ZERO;
+            BigDecimal reversedOut = BigDecimal.ZERO;
             for (Transaction row : rows) {
                 switch (row.type()) {
                     case DEPOSIT -> deposited = deposited.add(row.amount());
@@ -49,14 +52,23 @@ public class ReportService {
                     }
                     case INTEREST -> interest = interest.add(row.amount());
                     case FEE -> fees = fees.add(row.amount());
+                    case REVERSAL -> {
+                        if (row.isDebit()) {
+                            reversedOut = reversedOut.add(row.amount());
+                        } else {
+                            reversedIn = reversedIn.add(row.amount());
+                        }
+                    }
                 }
             }
-            return new MonthlySummary(deposited, withdrawn, transferredIn, transferredOut, interest, fees);
+            return new MonthlySummary(deposited, withdrawn, transferredIn, transferredOut, interest, fees,
+                    reversedIn, reversedOut);
         }
     }
 
     private static final Logger LOG = Logger.getLogger(ReportService.class.getName());
-    private static final String CSV_HEADER = "Date,Type,Amount,From,To,Balance after";
+    /** Statement columns, shared by the CSV and PDF exports. */
+    static final List<String> COLUMNS = List.of("Date", "Type", "Amount", "From", "To", "Balance after");
 
     private final TransactionManager tx;
     private final AccountDAO accountDAO;
@@ -105,17 +117,34 @@ public class ReportService {
         LOG.info("Exported " + rows.size() + " rows of account " + accountNumber + " to CSV");
     }
 
+    public void exportPdf(User user, String accountNumber, LocalDate from, LocalDate to, Path file)
+            throws BankException {
+        List<Transaction> rows = history(user, accountNumber, from, to, null);
+        try {
+            StatementPdf.write(accountNumber, from, to, rows, file);
+        } catch (IOException e) {
+            throw new ValidationException("Could not save the file: " + e.getMessage());
+        }
+        LOG.info("Exported " + rows.size() + " rows of account " + accountNumber + " to PDF");
+    }
+
     /** Every value is a date, a type name, a number or an account number, so none needs quoting. */
     static String toCsv(List<Transaction> rows) {
-        StringBuilder csv = new StringBuilder(CSV_HEADER).append('\n');
+        StringBuilder csv = new StringBuilder(String.join(",", COLUMNS)).append('\n');
         for (Transaction row : rows) {
-            csv.append(TimeUtil.formatLocal(row.createdAt())).append(',')
-                    .append(row.type()).append(',')
-                    .append(row.isDebit() ? "-" : "+").append(row.amount().toPlainString()).append(',')
-                    .append(row.fromAccount() == null ? "" : row.fromAccount()).append(',')
-                    .append(row.toAccount() == null ? "" : row.toAccount()).append(',')
-                    .append(row.balanceAfter().toPlainString()).append('\n');
+            csv.append(String.join(",", cells(row))).append('\n');
         }
         return csv.toString();
+    }
+
+    /** One statement line as text, in COLUMNS order. */
+    static List<String> cells(Transaction row) {
+        return List.of(
+                TimeUtil.formatLocal(row.createdAt()),
+                row.type().name(),
+                (row.isDebit() ? "-" : "+") + row.amount().toPlainString(),
+                row.fromAccount() == null ? "" : row.fromAccount(),
+                row.toAccount() == null ? "" : row.toAccount(),
+                row.balanceAfter().toPlainString());
     }
 }

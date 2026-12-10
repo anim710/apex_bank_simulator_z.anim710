@@ -1,6 +1,7 @@
 package com.bank.controller;
 
 import java.io.File;
+import java.nio.file.Path;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.time.format.TextStyle;
@@ -17,6 +18,7 @@ import javafx.scene.control.TableView;
 import javafx.stage.FileChooser;
 import javafx.util.StringConverter;
 
+import com.bank.exception.BankException;
 import com.bank.model.Account;
 import com.bank.model.Transaction;
 import com.bank.model.TransactionType;
@@ -124,14 +126,28 @@ public class StatementController {
 
     @FXML
     private void onExport() {
+        export("csv", "CSV file", services.reports()::exportCsv);
+    }
+
+    @FXML
+    private void onExportPdf() {
+        export("pdf", "PDF file", services.reports()::exportPdf);
+    }
+
+    /** The shape of ReportService.exportCsv and exportPdf. */
+    private interface Exporter {
+        void export(User user, String accountNumber, LocalDate from, LocalDate to, Path file) throws BankException;
+    }
+
+    private void export(String extension, String description, Exporter exporter) {
         Account account = requireAccount();
         if (account == null) {
             return;
         }
         FileChooser chooser = new FileChooser();
         chooser.setTitle("Save statement");
-        chooser.setInitialFileName("statement-" + account.getAccountNumber() + ".csv");
-        chooser.getExtensionFilters().add(new FileChooser.ExtensionFilter("CSV file", "*.csv"));
+        chooser.setInitialFileName("statement-" + account.getAccountNumber() + "." + extension);
+        chooser.getExtensionFilters().add(new FileChooser.ExtensionFilter(description, "*." + extension));
         File file = chooser.showSaveDialog(historyTable.getScene().getWindow());
         if (file == null) {
             return;
@@ -139,7 +155,7 @@ public class StatementController {
         LocalDate from = fromPicker.getValue();
         LocalDate to = toPicker.getValue();
         UiTask.run(() -> {
-            services.reports().exportCsv(user, account.getAccountNumber(), from, to, file.toPath());
+            exporter.export(user, account.getAccountNumber(), from, to, file.toPath());
             return null;
         }, done -> Dialogs.info("Statement saved to " + file.getAbsolutePath()));
     }
@@ -164,7 +180,9 @@ public class StatementController {
                 + "  |  transfers in " + Formats.money(summary.transferredIn())
                 + "  |  transfers out " + Formats.money(summary.transferredOut())
                 + "  |  interest " + Formats.money(summary.interest())
-                + "  |  fees " + Formats.money(summary.fees());
+                + "  |  fees " + Formats.money(summary.fees())
+                + "  |  reversed in " + Formats.money(summary.reversedIn())
+                + "  |  reversed out " + Formats.money(summary.reversedOut());
     }
 
     private static String orDash(String value) {

@@ -4,16 +4,17 @@ A desktop bank account simulator built with Java 17, JavaFX 21 and MySQL 8.
 
 ## Features
 
-- **Customers:** register, log in with a PIN (3 wrong PINs lock the login), change PIN.
+- **Customers:** register with a national ID (NID: 10, 13 or 17 digits), log in with a PIN (3 wrong PINs lock the login), change PIN.
 - **Accounts:** open Savings, Current or Fixed Deposit accounts; close an account once its balance is zero.
 - **Money:** deposit, withdraw and transfer, with each account type's rules:
   - Savings: minimum balance 500, 50,000 a day withdrawal limit, 4% yearly interest.
   - Current: overdraft up to 10,000, with a fee on a negative balance.
   - Fixed Deposit: no further deposits, 7% interest, 2% penalty for withdrawing before one year.
-- **Statements:** filter by date and type, see a monthly summary, export to CSV.
+- **Statements:** filter by date and type, see a monthly summary, export to CSV or PDF.
 - **Loans:** apply with a live EMI preview, pay installments; an admin approves or rejects requests.
+  The dashboard checks every minute and reminds you 3 days before an installment is due (and when it is overdue).
 - **Alerts:** low balance and large withdrawal alerts (Observer pattern).
-- **Admin panel:** all customers (unlock logins), all accounts (freeze/unfreeze), loan requests, fraud flags, total deposits, and a once-a-month interest and fees run.
+- **Admin panel:** all customers (unlock logins), all accounts (freeze/unfreeze), loan requests, fraud flags, total deposits, a once-a-month interest and fees run, and transaction reversal (a REVERSAL row moves the money back; a transfer is undone on both sides; each row can be reversed only once).
 - **Safety:** PINs hashed with BCrypt, row locks so parallel transfers never lose money, fraud flags for very large or very frequent withdrawals.
 
 ## Set up

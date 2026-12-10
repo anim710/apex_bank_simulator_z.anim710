@@ -81,7 +81,7 @@ public abstract class DatabaseTestSupport {
     }
 
     protected static long createCustomer(String email) throws BankException {
-        Customer customer = new Customer(0, "Test User", email, "01700000000", FAKE_PIN_HASH, 0, false);
+        Customer customer = new Customer(0, "Test User", email, "01700000000", null, FAKE_PIN_HASH, 0, false);
         return tx.inTransaction(conn -> customerDAO.save(conn, customer));
     }
 

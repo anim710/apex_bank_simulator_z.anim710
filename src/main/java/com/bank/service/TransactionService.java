@@ -4,6 +4,8 @@ import java.math.BigDecimal;
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.logging.Logger;
 
@@ -129,6 +131,68 @@ public class TransactionService {
             AccessGuard.requireOwner(user, account);
             return transactionDAO.findRecent(conn, accountNumber, limit);
         });
+    }
+
+    /** Admin view of any account's latest rows, newest first. */
+    public List<Transaction> recentTransactionsForAdmin(User admin, String accountNumber, int limit)
+            throws BankException {
+        AccessGuard.requireAdmin(admin);
+        String number = accountNumber == null ? "" : accountNumber.trim();
+        return tx.inTransaction(conn -> {
+            accountDAO.findByNumber(conn, number).orElseThrow(() -> new AccountNotFoundException(number));
+            return transactionDAO.findRecent(conn, number, limit);
+        });
+    }
+
+    /**
+     * Admin correction: undoes one row by writing a REVERSAL row that moves the same amount the other way.
+     * A transfer is undone on both sides together. The original row stays in the history, and a row can only
+     * be reversed once.
+     */
+    public void reverse(User admin, long transactionId) throws BankException {
+        AccessGuard.requireAdmin(admin);
+        tx.inTransaction(conn -> {
+            Transaction original = transactionDAO.findById(conn, transactionId)
+                    .orElseThrow(() -> new ValidationException("Transaction #" + transactionId + " does not exist."));
+            if (original.type() == TransactionType.REVERSAL) {
+                throw new ValidationException("A reversal cannot be reversed.");
+            }
+            List<Transaction> rows = new ArrayList<>(List.of(original));
+            if (original.type() == TransactionType.TRANSFER) {
+                rows.add(transactionDAO.findTransferPartner(conn, original).orElseThrow(() ->
+                        new ValidationException("The other side of transfer #" + transactionId + " is missing.")));
+            }
+            // Same lock order as transfer(): smaller account number first, so the two can't deadlock.
+            rows.sort(Comparator.comparing(Transaction::accountNumber));
+            List<Account> accounts = new ArrayList<>();
+            for (Transaction row : rows) {
+                accounts.add(lockAccount(conn, row.accountNumber()));
+            }
+            for (Transaction row : rows) {
+                if (transactionDAO.isReversed(conn, row.id())) {
+                    throw new ValidationException("Transaction #" + row.id() + " was already reversed.");
+                }
+            }
+            LocalDateTime now = TimeUtil.nowUtc();
+            for (int i = 0; i < rows.size(); i++) {
+                undo(conn, accounts.get(i), rows.get(i), now);
+            }
+            return null;
+        });
+        LOG.info("Admin id=" + admin.getId() + " reversed transaction #" + transactionId);
+    }
+
+    private void undo(Connection conn, Account account, Transaction row, LocalDateTime now)
+            throws SQLException, BankException {
+        if (row.isDebit()) {
+            account.reverseOutgoing(row.amount());
+        } else {
+            account.reverseIncoming(row.amount());
+        }
+        // Swapping from and to makes the reversal show as money moving the other way.
+        transactionDAO.saveReversal(conn, new Transaction(0, row.accountNumber(), TransactionType.REVERSAL,
+                row.amount(), row.toAccount(), row.fromAccount(), account.getBalance(), now), row.id());
+        accountDAO.updateBalance(conn, row.accountNumber(), account.getBalance());
     }
 
     private Account lockOwnedAccount(Connection conn, User user, String accountNumber)

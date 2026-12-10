@@ -5,6 +5,7 @@ import java.sql.Connection;
 import java.sql.SQLException;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Optional;
 
 import com.bank.model.Transaction;
 import com.bank.model.TransactionType;
@@ -12,6 +13,16 @@ import com.bank.model.TransactionType;
 public interface TransactionDAO {
 
     void save(Connection conn, Transaction transaction) throws SQLException;
+
+    /** Saves a REVERSAL row that undoes the row with id reversesId. */
+    void saveReversal(Connection conn, Transaction reversal, long reversesId) throws SQLException;
+
+    Optional<Transaction> findById(Connection conn, long id) throws SQLException;
+
+    /** The other side of a transfer: a transfer writes one row for the sender, then one for the receiver. */
+    Optional<Transaction> findTransferPartner(Connection conn, Transaction transfer) throws SQLException;
+
+    boolean isReversed(Connection conn, long id) throws SQLException;
 
     /** Newest first. */
     List<Transaction> findRecent(Connection conn, String accountNumber, int limit) throws SQLException;

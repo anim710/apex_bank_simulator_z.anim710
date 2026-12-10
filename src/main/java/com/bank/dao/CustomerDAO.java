@@ -31,5 +31,7 @@ public interface CustomerDAO {
 
     void updatePinHash(Connection conn, long id, String pinHash) throws SQLException;
 
+    boolean nidExists(Connection conn, String nid) throws SQLException;
+
     boolean adminExists(Connection conn) throws SQLException;
 }

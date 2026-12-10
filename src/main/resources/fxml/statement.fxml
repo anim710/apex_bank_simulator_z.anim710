@@ -52,6 +52,7 @@
             <HBox spacing="10">
                 <Button text="Summary for the 'From' month" onAction="#onMonthlySummary"/>
                 <Button text="Export to CSV" onAction="#onExport"/>
+                <Button text="Export to PDF" onAction="#onExportPdf"/>
             </HBox>
             <Label fx:id="summaryLabel" wrapText="true"/>
         </VBox>

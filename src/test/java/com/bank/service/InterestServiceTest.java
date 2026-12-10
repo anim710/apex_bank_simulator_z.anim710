@@ -30,7 +30,7 @@ class InterestServiceTest extends DatabaseTestSupport {
     void setUp() throws Exception {
         interest = new InterestService(tx, accountDAO, transactionDAO, interestRunDAO);
         long customerId = createCustomer("alice@example.com");
-        customer = new Customer(customerId, "Alice", "alice@example.com", "01700000000", FAKE_PIN_HASH, 0, false);
+        customer = new Customer(customerId, "Alice", "alice@example.com", "01700000000", null, FAKE_PIN_HASH, 0, false);
         long adminId = tx.inTransaction(conn -> customerDAO.save(conn,
                 new Admin(0, "Admin", "admin@example.com", "0000000", FAKE_PIN_HASH, 0, false)));
         admin = new Admin(adminId, "Admin", "admin@example.com", "0000000", FAKE_PIN_HASH, 0, false);

@@ -5,8 +5,10 @@ import java.math.MathContext;
 import java.math.RoundingMode;
 import java.sql.Connection;
 import java.sql.SQLException;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Optional;
 import java.util.logging.Logger;
 
 import com.bank.dao.AccountDAO;
@@ -35,6 +37,8 @@ public class LoanService {
     public static final BigDecimal MAX_AMOUNT = new BigDecimal("1000000.00");
     public static final int MIN_MONTHS = 3;
     public static final int MAX_MONTHS = 60;
+    /** Remind this many days before an installment is due. */
+    public static final int REMINDER_DAYS_AHEAD = 3;
 
     private static final Logger LOG = Logger.getLogger(LoanService.class.getName());
     private static final BigDecimal MONTHS_PER_YEAR = BigDecimal.valueOf(12);
@@ -147,6 +151,22 @@ public class LoanService {
         });
         LOG.info("Installment " + updated.paidInstallments() + "/" + updated.months() + " paid on loan #" + loanId);
         return updated;
+    }
+
+    /** A reminder when an approved loan's next installment is due within REMINDER_DAYS_AHEAD days or overdue. */
+    public static Optional<String> reminderFor(Loan loan, LocalDate today) {
+        if (loan.status() != LoanStatus.APPROVED) {
+            return Optional.empty();
+        }
+        LocalDate due = loan.nextDueDate();
+        String installment = "Loan #" + loan.id() + ": installment of " + loan.emi();
+        if (due.isBefore(today)) {
+            return Optional.of(installment + " is OVERDUE since " + due + ".");
+        }
+        if (!due.isAfter(today.plusDays(REMINDER_DAYS_AHEAD))) {
+            return Optional.of(installment + " is due on " + due + ".");
+        }
+        return Optional.empty();
     }
 
     public List<Loan> myLoans(User user) throws BankException {

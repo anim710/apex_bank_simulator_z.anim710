@@ -7,6 +7,7 @@ import java.time.LocalDateTime;
 import com.bank.exception.AccountClosedException;
 import com.bank.exception.AccountFrozenException;
 import com.bank.exception.BankException;
+import com.bank.exception.InsufficientFundsException;
 import com.bank.exception.ValidationException;
 import com.bank.util.MoneyUtil;
 
@@ -84,6 +85,26 @@ public abstract class Account {
     public void chargeFee(BigDecimal fee) {
         requireNotNegative(fee);
         balance = balance.subtract(fee);
+    }
+
+    /**
+     * Admin correction: takes back money that came in by mistake. Daily limits and minimum balances do not
+     * apply, but the money must still be in the account.
+     */
+    public void reverseIncoming(BigDecimal amount) throws BankException {
+        MoneyUtil.requireValidAmount(amount);
+        requireNotClosed();
+        if (amount.compareTo(balance) > 0) {
+            throw new InsufficientFundsException(accountNumber, balance);
+        }
+        balance = balance.subtract(amount);
+    }
+
+    /** Admin correction: gives back money that left by mistake. */
+    public void reverseOutgoing(BigDecimal amount) throws BankException {
+        MoneyUtil.requireValidAmount(amount);
+        requireNotClosed();
+        balance = balance.add(amount);
     }
 
     public void freeze() throws AccountClosedException {

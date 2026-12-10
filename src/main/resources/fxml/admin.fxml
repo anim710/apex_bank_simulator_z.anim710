@@ -5,6 +5,7 @@
 <?import javafx.scene.control.Tab?>
 <?import javafx.scene.control.TableColumn?>
 <?import javafx.scene.control.TableView?>
+<?import javafx.scene.control.TextField?>
 <?import javafx.scene.control.TabPane?>
 <?import javafx.scene.layout.BorderPane?>
 <?import javafx.scene.layout.HBox?>
@@ -39,6 +40,7 @@
                             <TableColumn fx:id="userNameColumn" text="Name" prefWidth="180"/>
                             <TableColumn fx:id="userEmailColumn" text="Email" prefWidth="220"/>
                             <TableColumn fx:id="userPhoneColumn" text="Phone" prefWidth="130"/>
+                            <TableColumn fx:id="userNidColumn" text="NID" prefWidth="150"/>
                             <TableColumn fx:id="userRoleColumn" text="Role" prefWidth="100"/>
                             <TableColumn fx:id="userLockedColumn" text="Login" prefWidth="90"/>
                         </columns>
@@ -91,6 +93,32 @@
                         <Button text="Approve" styleClass="primary" onAction="#onApproveLoan"/>
                         <Button text="Reject" onAction="#onRejectLoan"/>
                     </HBox>
+                </VBox>
+            </Tab>
+            <Tab text="Transactions">
+                <VBox styleClass="section">
+                    <HBox spacing="10">
+                        <TextField fx:id="historyAccountField" promptText="Account number" onAction="#onLoadHistory"/>
+                        <Button text="Show latest transactions" styleClass="primary" onAction="#onLoadHistory"/>
+                    </HBox>
+                    <TableView fx:id="historyTable" VBox.vgrow="ALWAYS">
+                        <placeholder>
+                            <Label text="Enter an account number to see its latest transactions."/>
+                        </placeholder>
+                        <columns>
+                            <TableColumn fx:id="historyIdColumn" text="Id" prefWidth="70"/>
+                            <TableColumn fx:id="historyTimeColumn" text="Time" prefWidth="150"/>
+                            <TableColumn fx:id="historyTypeColumn" text="Type" prefWidth="100"/>
+                            <TableColumn fx:id="historyAmountColumn" text="Amount" prefWidth="120"/>
+                            <TableColumn fx:id="historyFromColumn" text="From" prefWidth="110"/>
+                            <TableColumn fx:id="historyToColumn" text="To" prefWidth="110"/>
+                            <TableColumn fx:id="historyBalanceColumn" text="Balance after" prefWidth="130"/>
+                        </columns>
+                        <columnResizePolicy>
+                            <TableView fx:constant="CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN"/>
+                        </columnResizePolicy>
+                    </TableView>
+                    <Button text="Reverse selected transaction" onAction="#onReverse"/>
                 </VBox>
             </Tab>
             <Tab text="Fraud flags">

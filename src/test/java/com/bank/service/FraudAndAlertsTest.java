@@ -38,7 +38,7 @@ class FraudAndAlertsTest extends DatabaseTestSupport {
         transactions = transactionService(notifications);
         fraud = new FraudDetectionService(tx, fraudFlagDAO, transactionDAO);
         long id = createCustomer("alice@example.com");
-        alice = new Customer(id, "Alice", "alice@example.com", "01700000000", FAKE_PIN_HASH, 0, false);
+        alice = new Customer(id, "Alice", "alice@example.com", "01700000000", null, FAKE_PIN_HASH, 0, false);
     }
 
     @Test

@@ -116,7 +116,7 @@ class AccountServiceTest extends DatabaseTestSupport {
 
     private static User customer(String email) throws Exception {
         long id = createCustomer(email);
-        return new Customer(id, "Test User", email, "01700000000", FAKE_PIN_HASH, 0, false);
+        return new Customer(id, "Test User", email, "01700000000", null, FAKE_PIN_HASH, 0, false);
     }
 
     private static BigDecimal money(String value) {

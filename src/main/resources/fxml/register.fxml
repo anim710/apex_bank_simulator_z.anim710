@@ -13,6 +13,7 @@
     <TextField fx:id="nameField" promptText="Full name"/>
     <TextField fx:id="emailField" promptText="Email"/>
     <TextField fx:id="phoneField" promptText="Phone"/>
+    <TextField fx:id="nidField" promptText="NID number (10, 13 or 17 digits)"/>
     <PasswordField fx:id="pinField" promptText="PIN (4 to 6 digits)"/>
     <PasswordField fx:id="confirmPinField" promptText="Repeat PIN" onAction="#onRegister"/>
     <Button text="Create account" defaultButton="true" maxWidth="Infinity" styleClass="primary"

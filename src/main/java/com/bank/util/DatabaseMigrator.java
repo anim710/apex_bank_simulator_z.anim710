@@ -24,7 +24,7 @@ public class DatabaseMigrator {
 
     private static final Logger LOG = Logger.getLogger(DatabaseMigrator.class.getName());
     private static final String FOLDER = "/db/migration/";
-    private static final List<String> MIGRATIONS = List.of("V1__create_tables.sql");
+    private static final List<String> MIGRATIONS = List.of("V1__create_tables.sql", "V2__nid_and_reversals.sql");
 
     private final DatabaseConnection database;
 

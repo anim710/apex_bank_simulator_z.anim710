@@ -5,5 +5,7 @@ public enum TransactionType {
     WITHDRAW,
     TRANSFER,
     INTEREST,
-    FEE
+    FEE,
+    /** Undoes an earlier row (admin correction). */
+    REVERSAL
 }

@@ -1,6 +1,7 @@
 package com.bank.model;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 /**
@@ -15,5 +16,10 @@ public record Loan(long id, long customerId, String accountNumber, BigDecimal am
 
     public int remainingInstallments() {
         return months - paidInstallments;
+    }
+
+    /** Installment n is due n months after the loan was requested. */
+    public LocalDate nextDueDate() {
+        return createdAt.toLocalDate().plusMonths(paidInstallments + 1L);
     }
 }
