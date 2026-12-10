@@ -5,18 +5,29 @@
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.control.PasswordField?>
 <?import javafx.scene.control.TextField?>
+<?import javafx.scene.image.Image?>
+<?import javafx.scene.image.ImageView?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
 <?import javafx.scene.layout.VBox?>
 
-<VBox xmlns:fx="http://javafx.com/fxml" fx:controller="com.bank.controller.RegisterController"
-      styleClass="form" spacing="12" alignment="CENTER" prefWidth="420">
-    <Label text="Create an account" styleClass="title"/>
-    <TextField fx:id="nameField" promptText="Full name"/>
-    <TextField fx:id="emailField" promptText="Email"/>
-    <TextField fx:id="phoneField" promptText="Phone"/>
-    <TextField fx:id="nidField" promptText="NID number (10, 13 or 17 digits)"/>
-    <PasswordField fx:id="pinField" promptText="PIN (4 to 6 digits)"/>
-    <PasswordField fx:id="confirmPinField" promptText="Repeat PIN" onAction="#onRegister"/>
-    <Button text="Create account" defaultButton="true" maxWidth="Infinity" styleClass="primary"
-            onAction="#onRegister"/>
-    <Hyperlink text="Back to login" onAction="#onBack"/>
-</VBox>
+<!-- Same layout as login.fxml: the bank photo on the left, the form on the right. -->
+<HBox xmlns:fx="http://javafx.com/fxml" fx:controller="com.bank.controller.RegisterController" minHeight="600">
+    <Region styleClass="login-photo" HBox.hgrow="ALWAYS"/>
+    <VBox styleClass="form-panel" spacing="10">
+        <ImageView fitWidth="110" preserveRatio="true" smooth="true">
+            <Image url="@../images/apex-bank-logo-white.jpeg"/>
+        </ImageView>
+        <Label text="Create an account" styleClass="title"/>
+        <Label text="All fields are required" styleClass="subtitle"/>
+        <TextField fx:id="nameField" promptText="Full name"/>
+        <TextField fx:id="emailField" promptText="Email"/>
+        <TextField fx:id="phoneField" promptText="Phone"/>
+        <TextField fx:id="nidField" promptText="NID number (10, 13 or 17 digits)"/>
+        <PasswordField fx:id="pinField" promptText="PIN (4 to 6 digits)"/>
+        <PasswordField fx:id="confirmPinField" promptText="Repeat PIN" onAction="#onRegister"/>
+        <Button text="Create account" defaultButton="true" maxWidth="Infinity" styleClass="primary"
+                onAction="#onRegister"/>
+        <Hyperlink text="Already a customer? Back to login" onAction="#onBack"/>
+    </VBox>
+</HBox>

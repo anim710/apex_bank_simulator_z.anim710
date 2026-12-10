@@ -2,6 +2,8 @@ package com.bank.controller;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.util.ArrayList;
+import java.util.List;
 
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
@@ -28,10 +30,13 @@ public final class Navigator {
 
     private static final String FXML_FOLDER = "/fxml/";
     private static final String STYLESHEET = "/css/app.css";
+    private static final String DARK_STYLESHEET = "/css/dark.css";
 
     private static Stage stage;
     private static Services services;
     private static Runnable onLeave = () -> { };
+    private static String currentScreen;
+    private static boolean darkMode;
 
     private Navigator() {
     }
@@ -49,17 +54,42 @@ public final class Navigator {
     public static void goTo(String screen) {
         onLeave.run();
         onLeave = () -> { };
+        currentScreen = screen;
         FXMLLoader loader = new FXMLLoader(Navigator.class.getResource(FXML_FOLDER + screen));
         loader.setControllerFactory(Navigator::createController);
         try {
             Parent root = loader.load();
             Scene scene = new Scene(root);
-            scene.getStylesheets().add(Navigator.class.getResource(STYLESHEET).toExternalForm());
+            scene.getStylesheets().setAll(stylesheets());
             stage.setScene(scene);
             stage.centerOnScreen();
         } catch (IOException e) {
             throw new UncheckedIOException("Could not load screen " + screen, e);
         }
+    }
+
+    /** The screen being shown, so the sidebar can highlight it. */
+    public static String currentScreen() {
+        return currentScreen;
+    }
+
+    public static boolean isDarkMode() {
+        return darkMode;
+    }
+
+    public static void toggleDarkMode() {
+        darkMode = !darkMode;
+        stage.getScene().getStylesheets().setAll(stylesheets());
+    }
+
+    /** The stylesheets for the current theme, also used to style pop-up dialogs. */
+    static List<String> stylesheets() {
+        List<String> sheets = new ArrayList<>();
+        sheets.add(Navigator.class.getResource(STYLESHEET).toExternalForm());
+        if (darkMode) {
+            sheets.add(Navigator.class.getResource(DARK_STYLESHEET).toExternalForm());
+        }
+        return sheets;
     }
 
     private static Object createController(Class<?> controllerClass) {

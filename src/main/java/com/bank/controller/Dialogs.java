@@ -57,6 +57,7 @@ public final class Dialogs {
     public static boolean confirm(String question) {
         Alert alert = new Alert(Alert.AlertType.CONFIRMATION, question, ButtonType.YES, ButtonType.NO);
         alert.setHeaderText(null);
+        themed(alert);
         return alert.showAndWait().filter(ButtonType.YES::equals).isPresent();
     }
 
@@ -76,6 +77,7 @@ public final class Dialogs {
         dialog.setTitle("Change PIN");
         dialog.getDialogPane().setContent(form);
         dialog.getDialogPane().getButtonTypes().addAll(ButtonType.OK, ButtonType.CANCEL);
+        themed(dialog);
 
         return dialog.showAndWait()
                 .filter(ButtonType.OK::equals)
@@ -113,6 +115,7 @@ public final class Dialogs {
         dialog.setTitle("Open a new account");
         dialog.getDialogPane().setContent(form);
         dialog.getDialogPane().getButtonTypes().addAll(ButtonType.OK, ButtonType.CANCEL);
+        themed(dialog);
 
         return dialog.showAndWait()
                 .filter(ButtonType.OK::equals)
@@ -122,6 +125,12 @@ public final class Dialogs {
     private static void show(Alert.AlertType type, String message) {
         Alert alert = new Alert(type, message, ButtonType.OK);
         alert.setHeaderText(null);
+        themed(alert);
         alert.showAndWait();
+    }
+
+    /** Pop-ups are separate windows, so they need the app's stylesheets (and dark mode) added too. */
+    private static void themed(Dialog<?> dialog) {
+        dialog.getDialogPane().getStylesheets().setAll(Navigator.stylesheets());
     }
 }

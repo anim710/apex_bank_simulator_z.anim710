@@ -1,10 +1,13 @@
 package com.bank.controller;
 
 import java.time.YearMonth;
+import java.util.List;
 
 import javafx.beans.property.ReadOnlyStringWrapper;
 import javafx.fxml.FXML;
+import javafx.scene.control.Button;
 import javafx.scene.control.Label;
+import javafx.scene.control.TabPane;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
@@ -29,7 +32,33 @@ public class AdminController {
     @FXML
     private Label welcomeLabel;
     @FXML
+    private Label avatarLabel;
+    @FXML
+    private Label pageTitle;
+    @FXML
+    private TabPane tabs;
+    @FXML
+    private Button overviewNav;
+    @FXML
+    private Button customersNav;
+    @FXML
+    private Button accountsNav;
+    @FXML
+    private Button loansNav;
+    @FXML
+    private Button transactionsNav;
+    @FXML
+    private Button fraudNav;
+    @FXML
+    private Button themeNav;
+    @FXML
+    private Label customerCountLabel;
+    @FXML
     private Label totalDepositsLabel;
+    @FXML
+    private Label pendingLoansLabel;
+    @FXML
+    private Label flagCountLabel;
     @FXML
     private Label interestMonthLabel;
 
@@ -115,7 +144,10 @@ public class AdminController {
 
     @FXML
     private void initialize() {
-        welcomeLabel.setText("Admin panel - " + admin.getName());
+        welcomeLabel.setText(admin.getName());
+        avatarLabel.setText(SidebarController.initials(admin.getName()));
+        themeNav.setText(Navigator.isDarkMode() ? "Light mode" : "Dark mode");
+        showSection(0);
         interestMonthLabel.setText("Pays interest and charges monthly fees on every active account for "
                 + YearMonth.now() + ". It can only run once per month.");
 
@@ -127,12 +159,14 @@ public class AdminController {
                 && customer.getNid() != null ? customer.getNid() : "-"));
         userRoleColumn.setCellValueFactory(row -> text(row.getValue().getRole().name()));
         userLockedColumn.setCellValueFactory(row -> text(row.getValue().isLocked() ? "LOCKED" : "ok"));
+        userLockedColumn.setCellFactory(Cells::statusPill);
 
         accountNumberColumn.setCellValueFactory(row -> text(row.getValue().getAccountNumber()));
         accountOwnerColumn.setCellValueFactory(row -> text(String.valueOf(row.getValue().getCustomerId())));
         accountTypeColumn.setCellValueFactory(row -> text(Formats.typeName(row.getValue().getType())));
         accountBalanceColumn.setCellValueFactory(row -> text(Formats.money(row.getValue().getBalance())));
         accountStatusColumn.setCellValueFactory(row -> text(row.getValue().getStatus().name()));
+        accountStatusColumn.setCellFactory(Cells::statusPill);
 
         loanIdColumn.setCellValueFactory(row -> text("#" + row.getValue().id()));
         loanCustomerColumn.setCellValueFactory(row -> text(String.valueOf(row.getValue().customerId())));
@@ -144,7 +178,9 @@ public class AdminController {
         historyIdColumn.setCellValueFactory(row -> text("#" + row.getValue().id()));
         historyTimeColumn.setCellValueFactory(row -> text(Formats.time(row.getValue().createdAt())));
         historyTypeColumn.setCellValueFactory(row -> text(row.getValue().type().name()));
+        historyTypeColumn.setCellFactory(Cells::transactionType);
         historyAmountColumn.setCellValueFactory(row -> text(Formats.signedAmount(row.getValue())));
+        historyAmountColumn.setCellFactory(Cells::signedAmount);
         historyFromColumn.setCellValueFactory(row -> text(orDash(row.getValue().fromAccount())));
         historyToColumn.setCellValueFactory(row -> text(orDash(row.getValue().toAccount())));
         historyBalanceColumn.setCellValueFactory(row -> text(Formats.money(row.getValue().balanceAfter())));
@@ -159,12 +195,21 @@ public class AdminController {
     @FXML
     private void onRefresh() {
         UiTask.run(() -> services.accounts().totalDeposits(admin),
-                total -> totalDepositsLabel.setText("Total customer deposits: " + Formats.money(total)));
-        UiTask.run(() -> services.auth().listUsers(admin), users -> userTable.getItems().setAll(users));
+                total -> totalDepositsLabel.setText(Formats.money(total)));
+        UiTask.run(() -> services.auth().listUsers(admin), users -> {
+            userTable.getItems().setAll(users);
+            customerCountLabel.setText(String.valueOf(users.stream().filter(user -> user instanceof Customer).count()));
+        });
         UiTask.run(() -> services.accounts().allAccounts(admin), accounts -> accountTable.getItems().setAll(accounts));
-        UiTask.run(() -> services.loans().pendingLoans(admin), loans -> loanTable.getItems().setAll(loans));
-        UiTask.run(() -> services.fraud().recentFlags(admin, FRAUD_FLAGS_SHOWN),
-                flags -> flagTable.getItems().setAll(flags));
+        UiTask.run(() -> services.loans().pendingLoans(admin), loans -> {
+            loanTable.getItems().setAll(loans);
+            pendingLoansLabel.setText(String.valueOf(loans.size()));
+        });
+        UiTask.run(() -> services.fraud().recentFlags(admin, FRAUD_FLAGS_SHOWN), flags -> {
+            flagTable.getItems().setAll(flags);
+            flagCountLabel.setText(flags.isEmpty() ? "Nothing suspicious so far."
+                    : flags.size() + (flags.size() == 1 ? " flag" : " flags") + " to review");
+        });
     }
 
     @FXML
@@ -263,6 +308,51 @@ public class AdminController {
             onLoadHistory();
             onRefresh();
         });
+    }
+
+    @FXML
+    private void onOverview() {
+        showSection(0);
+    }
+
+    @FXML
+    private void onCustomers() {
+        showSection(1);
+    }
+
+    @FXML
+    private void onAccounts() {
+        showSection(2);
+    }
+
+    @FXML
+    private void onLoanRequests() {
+        showSection(3);
+    }
+
+    @FXML
+    private void onTransactions() {
+        showSection(4);
+    }
+
+    @FXML
+    private void onFraudFlags() {
+        showSection(5);
+    }
+
+    @FXML
+    private void onToggleTheme() {
+        Navigator.toggleDarkMode();
+        themeNav.setText(Navigator.isDarkMode() ? "Light mode" : "Dark mode");
+    }
+
+    /** Shows one tab and highlights its sidebar button. Index order matches the tabs in admin.fxml. */
+    private void showSection(int index) {
+        List<Button> items = List.of(overviewNav, customersNav, accountsNav, loansNav, transactionsNav, fraudNav);
+        items.forEach(item -> item.getStyleClass().remove("active"));
+        items.get(index).getStyleClass().add("active");
+        tabs.getSelectionModel().select(index);
+        pageTitle.setText(index == 0 ? "Admin dashboard" : tabs.getTabs().get(index).getText());
     }
 
     @FXML

@@ -5,6 +5,7 @@ import java.util.logging.Logger;
 
 import javafx.application.Application;
 import javafx.application.Platform;
+import javafx.scene.image.Image;
 import javafx.stage.Stage;
 
 import com.bank.controller.Dialogs;
@@ -22,6 +23,7 @@ public class Main extends Application {
 
     private static final Logger LOG = Logger.getLogger(Main.class.getName());
     private static final String APP_TITLE = "Apex Bank Simulator";
+    private static final String APP_ICON = "/images/apex-bank-logo-white.jpeg";
 
     @Override
     public void start(Stage stage) {
@@ -40,6 +42,7 @@ public class Main extends Application {
             return;
         }
         stage.setTitle(APP_TITLE);
+        stage.getIcons().add(new Image(Main.class.getResource(APP_ICON).toExternalForm()));
         Navigator.goTo(Navigator.LOGIN);
         stage.show();
     }

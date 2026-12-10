@@ -6,8 +6,12 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.YearMonth;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.logging.Logger;
 
 import com.bank.dao.AccountDAO;
@@ -66,6 +70,10 @@ public class ReportService {
         }
     }
 
+    /** Money that came into and left all of a customer's accounts in one month. */
+    public record MonthActivity(YearMonth month, BigDecimal moneyIn, BigDecimal moneyOut) {
+    }
+
     private static final Logger LOG = Logger.getLogger(ReportService.class.getName());
     /** Statement columns, shared by the CSV and PDF exports. */
     static final List<String> COLUMNS = List.of("Date", "Type", "Amount", "From", "To", "Balance after");
@@ -104,6 +112,39 @@ public class ReportService {
 
     public MonthlySummary monthlySummary(User user, String accountNumber, YearMonth month) throws BankException {
         return MonthlySummary.of(history(user, accountNumber, month.atDay(1), month.atEndOfMonth(), null));
+    }
+
+    /** One entry per month for the last {@code months} months (this month included), oldest first. */
+    public List<MonthActivity> recentActivity(User user, int months) throws BankException {
+        YearMonth last = YearMonth.now();
+        YearMonth first = last.minusMonths(months - 1L);
+        LocalDateTime fromUtc = TimeUtil.startOfDayUtc(first.atDay(1));
+        LocalDateTime toUtc = TimeUtil.startOfDayUtc(last.atEndOfMonth().plusDays(1));
+        List<Transaction> rows = tx.inTransaction(conn -> {
+            List<Transaction> all = new ArrayList<>();
+            for (Account account : accountDAO.findByCustomer(conn, user.getId())) {
+                all.addAll(transactionDAO.search(conn, account.getAccountNumber(), fromUtc, toUtc, null));
+            }
+            return all;
+        });
+        return activityByMonth(rows, first, months);
+    }
+
+    static List<MonthActivity> activityByMonth(List<Transaction> rows, YearMonth first, int months) {
+        Map<YearMonth, BigDecimal[]> totals = new LinkedHashMap<>();
+        for (int i = 0; i < months; i++) {
+            totals.put(first.plusMonths(i), new BigDecimal[] {BigDecimal.ZERO, BigDecimal.ZERO});
+        }
+        for (Transaction row : rows) {
+            BigDecimal[] inAndOut = totals.get(YearMonth.from(TimeUtil.toLocal(row.createdAt())));
+            if (inAndOut != null) {
+                int side = row.isDebit() ? 1 : 0;
+                inAndOut[side] = inAndOut[side].add(row.amount());
+            }
+        }
+        List<MonthActivity> activity = new ArrayList<>();
+        totals.forEach((month, inAndOut) -> activity.add(new MonthActivity(month, inAndOut[0], inAndOut[1])));
+        return activity;
     }
 
     public void exportCsv(User user, String accountNumber, LocalDate from, LocalDate to, Path file)

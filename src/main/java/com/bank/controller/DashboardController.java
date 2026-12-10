@@ -2,38 +2,56 @@ package com.bank.controller;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.LocalTime;
+import java.time.format.TextStyle;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 import javafx.animation.Animation;
 import javafx.animation.KeyFrame;
 import javafx.animation.Timeline;
-
 import javafx.beans.property.ReadOnlyStringWrapper;
 import javafx.fxml.FXML;
+import javafx.scene.chart.BarChart;
+import javafx.scene.chart.XYChart;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListView;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.util.Duration;
 
-import com.bank.exception.AccountLockedException;
 import com.bank.exception.ValidationException;
 import com.bank.model.Account;
+import com.bank.model.AccountStatus;
+import com.bank.model.AccountType;
 import com.bank.model.Transaction;
 import com.bank.model.User;
 import com.bank.service.LoanService;
+import com.bank.service.ReportService;
 import com.bank.service.Services;
 import com.bank.util.MoneyUtil;
 import com.bank.util.Session;
 
+/** The customer's home screen: totals, a monthly chart, alerts, accounts and recent transactions. */
 public class DashboardController {
 
-    private static final int MINI_STATEMENT_SIZE = 5;
+    private static final int MINI_STATEMENT_SIZE = 6;
+    private static final int CHART_MONTHS = 6;
     private static final Duration ALERT_CHECK_INTERVAL = Duration.minutes(1);
 
     @FXML
-    private Label welcomeLabel;
+    private Label greetingLabel;
+    @FXML
+    private Label totalLabel;
+    @FXML
+    private Label savingsLabel;
+    @FXML
+    private Label currentLabel;
+    @FXML
+    private Label fixedLabel;
+    @FXML
+    private BarChart<String, Number> activityChart;
     @FXML
     private ListView<String> alertList;
     @FXML
@@ -47,6 +65,8 @@ public class DashboardController {
     @FXML
     private TableColumn<Account, String> statusColumn;
     @FXML
+    private Label recentTitle;
+    @FXML
     private TableView<Transaction> recentTable;
     @FXML
     private TableColumn<Transaction, String> dateColumn;
@@ -54,13 +74,9 @@ public class DashboardController {
     private TableColumn<Transaction, String> kindColumn;
     @FXML
     private TableColumn<Transaction, String> amountColumn;
-    @FXML
-    private TableColumn<Transaction, String> balanceAfterColumn;
 
     private final Services services;
     private final User user = Session.currentUser();
-    /** Alerts already taken from the notification center during this visit to the dashboard. */
-    private final List<String> alerts = new ArrayList<>();
 
     public DashboardController(Services services) {
         this.services = services;
@@ -68,33 +84,26 @@ public class DashboardController {
 
     @FXML
     private void initialize() {
-        welcomeLabel.setText("Hello, " + user.getName());
+        greetingLabel.setText(greeting(LocalTime.now()) + ", " + user.getName().trim().split("\\s+")[0] + "!");
 
         numberColumn.setCellValueFactory(row -> text(row.getValue().getAccountNumber()));
         typeColumn.setCellValueFactory(row -> text(Formats.typeName(row.getValue().getType())));
         balanceColumn.setCellValueFactory(row -> text(Formats.money(row.getValue().getBalance())));
         statusColumn.setCellValueFactory(row -> text(row.getValue().getStatus().name()));
+        statusColumn.setCellFactory(Cells::statusPill);
 
-        dateColumn.setCellValueFactory(row -> text(Formats.time(row.getValue().createdAt())));
         kindColumn.setCellValueFactory(row -> text(row.getValue().type().name()));
+        kindColumn.setCellFactory(Cells::transactionType);
         amountColumn.setCellValueFactory(row -> text(Formats.signedAmount(row.getValue())));
-        balanceAfterColumn.setCellValueFactory(row -> text(Formats.money(row.getValue().balanceAfter())));
+        amountColumn.setCellFactory(Cells::signedAmount);
+        dateColumn.setCellValueFactory(row -> text(Formats.time(row.getValue().createdAt())));
 
         accountTable.getSelectionModel().selectedItemProperty()
                 .addListener((observable, previous, selected) -> loadRecentTransactions(selected));
         loadAccounts();
+        loadChart();
         refreshAlerts();
         startAlertTimer();
-    }
-
-    @FXML
-    private void onStatements() {
-        Navigator.goTo(Navigator.STATEMENT);
-    }
-
-    @FXML
-    private void onLoans() {
-        Navigator.goTo(Navigator.LOANS);
     }
 
     @FXML
@@ -112,6 +121,7 @@ public class DashboardController {
             UiTask.run(() -> services.accounts().openAccount(user, request.type(), openingDeposit), account -> {
                 Dialogs.info("Your new account number is " + account.getAccountNumber() + ".");
                 loadAccounts();
+                loadChart();
             });
         });
     }
@@ -137,31 +147,6 @@ public class DashboardController {
         }, done -> loadAccounts());
     }
 
-    @FXML
-    private void onChangePin() {
-        Dialogs.askPinChange().ifPresent(change -> {
-            if (!change.newPin().equals(change.confirmPin())) {
-                Dialogs.error("The two new PINs are not the same.");
-                return;
-            }
-            UiTask.run(() -> {
-                services.auth().changePin(user, change.currentPin(), change.newPin());
-                return null;
-            }, done -> Dialogs.info("Your PIN was changed."), problem -> {
-                Dialogs.error(problem);
-                if (problem instanceof AccountLockedException) {
-                    onLogout();
-                }
-            });
-        });
-    }
-
-    @FXML
-    private void onLogout() {
-        Session.end();
-        Navigator.goTo(Navigator.LOGIN);
-    }
-
     /** Checks for new alerts and due loan installments every minute while the dashboard is open. */
     private void startAlertTimer() {
         Timeline timer = new Timeline(new KeyFrame(ALERT_CHECK_INTERVAL, event -> refreshAlerts()));
@@ -171,7 +156,7 @@ public class DashboardController {
     }
 
     private void refreshAlerts() {
-        alerts.addAll(services.notifications().takeAlerts(user.getId()));
+        List<String> alerts = services.notifications().alertsFor(user.getId());
         UiTask.run(() -> services.loans().myLoans(user), loans -> {
             List<String> shown = new ArrayList<>(alerts);
             LocalDate today = LocalDate.now();
@@ -181,7 +166,44 @@ public class DashboardController {
     }
 
     private void loadAccounts() {
-        UiTask.run(() -> services.accounts().myAccounts(user), accounts -> accountTable.getItems().setAll(accounts));
+        UiTask.run(() -> services.accounts().myAccounts(user), accounts -> {
+            accountTable.getItems().setAll(accounts);
+            showTotals(accounts);
+            if (!accounts.isEmpty()) {
+                accountTable.getSelectionModel().selectFirst();
+            }
+        });
+    }
+
+    private void showTotals(List<Account> accounts) {
+        totalLabel.setText(Formats.money(sum(accounts, null)));
+        savingsLabel.setText(Formats.money(sum(accounts, AccountType.SAVINGS)));
+        currentLabel.setText(Formats.money(sum(accounts, AccountType.CURRENT)));
+        fixedLabel.setText(Formats.money(sum(accounts, AccountType.FIXED_DEPOSIT)));
+    }
+
+    /** Balance of the open accounts of one type, or of all types when type is null. */
+    private static BigDecimal sum(List<Account> accounts, AccountType type) {
+        return accounts.stream()
+                .filter(account -> account.getStatus() != AccountStatus.CLOSED)
+                .filter(account -> type == null || account.getType() == type)
+                .map(Account::getBalance)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+    }
+
+    private void loadChart() {
+        UiTask.run(() -> services.reports().recentActivity(user, CHART_MONTHS), activity -> {
+            XYChart.Series<String, Number> moneyIn = new XYChart.Series<>();
+            moneyIn.setName("Money in");
+            XYChart.Series<String, Number> moneyOut = new XYChart.Series<>();
+            moneyOut.setName("Money out");
+            for (ReportService.MonthActivity month : activity) {
+                String name = month.month().getMonth().getDisplayName(TextStyle.SHORT, Locale.getDefault());
+                moneyIn.getData().add(new XYChart.Data<>(name, month.moneyIn()));
+                moneyOut.getData().add(new XYChart.Data<>(name, month.moneyOut()));
+            }
+            activityChart.getData().setAll(List.of(moneyIn, moneyOut));
+        });
     }
 
     private void loadRecentTransactions(Account account) {
@@ -189,8 +211,16 @@ public class DashboardController {
             recentTable.getItems().clear();
             return;
         }
+        recentTitle.setText("Recent transactions - " + account.getAccountNumber());
         UiTask.run(() -> services.transactions().recentTransactions(user, account.getAccountNumber(),
                 MINI_STATEMENT_SIZE), rows -> recentTable.getItems().setAll(rows));
+    }
+
+    static String greeting(LocalTime now) {
+        if (now.getHour() < 12) {
+            return "Good morning";
+        }
+        return now.getHour() < 17 ? "Good afternoon" : "Good evening";
     }
 
     private static ReadOnlyStringWrapper text(String value) {

@@ -26,7 +26,7 @@ class FxmlFilesTest {
 
     @ParameterizedTest
     @ValueSource(strings = {Navigator.LOGIN, Navigator.REGISTER, Navigator.DASHBOARD, Navigator.TRANSACTION,
-            Navigator.STATEMENT, Navigator.LOANS, Navigator.ADMIN})
+            Navigator.STATEMENT, Navigator.LOANS, Navigator.ADMIN, "sidebar.fxml"})
     void everyIdAndHandlerExistsInTheController(String screen) throws Exception {
         Element root = parse(screen);
         String controllerName = root.getAttributeNS(FX_NAMESPACE, "controller");

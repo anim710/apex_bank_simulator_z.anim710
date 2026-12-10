@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.image.Image?>
+<?import javafx.scene.image.ImageView?>
+<?import javafx.geometry.Rectangle2D?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.VBox?>
+
+<!-- The customer menu on the left. Each customer screen includes it with <fx:include source="sidebar.fxml"/>. -->
+<VBox xmlns:fx="http://javafx.com/fxml" fx:controller="com.bank.controller.SidebarController" styleClass="sidebar">
+    <HBox styleClass="brand" alignment="CENTER">
+        <ImageView fitWidth="150" preserveRatio="true" smooth="true">
+            <image><Image url="@../images/apex-bank-logo-white.jpeg"/></image>
+            <!-- Cut off the few black corner pixels of the JPEG. -->
+            <viewport><Rectangle2D minX="6" minY="6" width="331" height="304"/></viewport>
+        </ImageView>
+    </HBox>
+
+    <Button fx:id="dashboardNav" text="Dashboard" styleClass="nav-item" onAction="#onDashboard">
+        <graphic><Region styleClass="icon,icon-dashboard"/></graphic>
+    </Button>
+    <Button fx:id="transferNav" text="Move money" styleClass="nav-item" onAction="#onMoveMoney">
+        <graphic><Region styleClass="icon,icon-transfer"/></graphic>
+    </Button>
+    <Button fx:id="statementNav" text="Statements" styleClass="nav-item" onAction="#onStatements">
+        <graphic><Region styleClass="icon,icon-statement"/></graphic>
+    </Button>
+    <Button fx:id="loanNav" text="Loans" styleClass="nav-item" onAction="#onLoans">
+        <graphic><Region styleClass="icon,icon-money"/></graphic>
+    </Button>
+
+    <Region VBox.vgrow="ALWAYS"/>
+
+    <Button text="Change PIN" styleClass="nav-item" onAction="#onChangePin">
+        <graphic><Region styleClass="icon,icon-key"/></graphic>
+    </Button>
+    <Button fx:id="themeNav" styleClass="nav-item" onAction="#onToggleTheme">
+        <graphic><Region styleClass="icon,icon-theme"/></graphic>
+    </Button>
+    <Button text="Log out" styleClass="nav-item" onAction="#onLogout">
+        <graphic><Region styleClass="icon,icon-logout"/></graphic>
+    </Button>
+
+    <HBox styleClass="user-chip">
+        <Label fx:id="avatarLabel" styleClass="avatar"/>
+        <VBox>
+            <Label fx:id="userNameLabel" styleClass="user-name"/>
+            <Label text="Customer" styleClass="user-role"/>
+        </VBox>
+    </HBox>
+</VBox>

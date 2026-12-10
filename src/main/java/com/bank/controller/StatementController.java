@@ -87,7 +87,9 @@ public class StatementController {
 
         dateColumn.setCellValueFactory(row -> text(Formats.time(row.getValue().createdAt())));
         typeColumn.setCellValueFactory(row -> text(row.getValue().type().name()));
+        typeColumn.setCellFactory(Cells::transactionType);
         amountColumn.setCellValueFactory(row -> text(Formats.signedAmount(row.getValue())));
+        amountColumn.setCellFactory(Cells::signedAmount);
         fromColumn.setCellValueFactory(row -> text(orDash(row.getValue().fromAccount())));
         toColumn.setCellValueFactory(row -> text(orDash(row.getValue().toAccount())));
         balanceColumn.setCellValueFactory(row -> text(Formats.money(row.getValue().balanceAfter())));
@@ -96,6 +98,7 @@ public class StatementController {
             accountChoice.getItems().setAll(accounts);
             if (!accounts.isEmpty()) {
                 accountChoice.setValue(accounts.get(0));
+                onShow();
             }
         });
     }
@@ -158,11 +161,6 @@ public class StatementController {
             exporter.export(user, account.getAccountNumber(), from, to, file.toPath());
             return null;
         }, done -> Dialogs.info("Statement saved to " + file.getAbsolutePath()));
-    }
-
-    @FXML
-    private void onBack() {
-        Navigator.goTo(Navigator.DASHBOARD);
     }
 
     private Account requireAccount() {

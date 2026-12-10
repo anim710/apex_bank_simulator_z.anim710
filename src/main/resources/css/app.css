@@ -1,37 +1,57 @@
+/*
+ * Apex Bank look. Colours are named once here ("looked-up colours") and used everywhere below,
+ * so dark.css only has to change the names' values to switch the whole app to dark mode.
+ */
 .root {
+    -app-bg: #f3f6fb;
+    -app-card: #ffffff;
+    -app-text: #1c2541;
+    -app-muted: #6b7489;
+    -app-border: #e3e8f0;
+    -app-primary: #1f5eff;
+    -app-primary-dark: #1647c4;
+    -app-sidebar: #001837; /* same navy as the logo's background */
+    -app-sidebar-text: #b9c3dd;
+    -app-sidebar-active: #1f5eff;
+    -app-green: #12a150;
+    -app-red: #e5484d;
+    -app-amber: #c98a0c;
+    -app-purple: #7c4dff;
+    -app-soft-blue: #e8efff;
+    -app-soft-green: #e3f6ea;
+    -app-soft-red: #fdeaea;
+    -app-soft-amber: #fdf3dc;
+    -app-soft-purple: #efe8ff;
+
+    -fx-base: #ffffff;
+    -fx-background: -app-bg;
+    -fx-control-inner-background: -app-card;
+    -fx-accent: -app-primary;
+    -fx-focus-color: -app-primary;
+    -fx-faint-focus-color: transparent;
     -fx-font-family: "Segoe UI", "Helvetica Neue", sans-serif;
     -fx-font-size: 13px;
-    -fx-background-color: #f5f6fa;
+    -fx-background-color: -app-bg;
 }
 
-.form {
-    -fx-padding: 32;
+/* ---------- text ---------- */
+
+.label {
+    -fx-text-fill: -app-text;
 }
 
 .title {
+    -fx-font-size: 24px;
+    -fx-font-weight: bold;
+}
+
+.page-title {
     -fx-font-size: 22px;
     -fx-font-weight: bold;
-    -fx-text-fill: #2d2a6e;
 }
 
-.subtitle {
-    -fx-text-fill: #666666;
-}
-
-.header {
-    -fx-padding: 12 16;
-    -fx-background-color: #2d2a6e;
-}
-
-.header-title {
-    -fx-font-size: 16px;
-    -fx-font-weight: bold;
-    -fx-text-fill: white;
-}
-
-.section {
-    -fx-padding: 16;
-    -fx-spacing: 10;
+.subtitle, .muted {
+    -fx-text-fill: -app-muted;
 }
 
 .section-title {
@@ -39,17 +59,387 @@
     -fx-font-weight: bold;
 }
 
+.big-number {
+    -fx-font-size: 22px;
+    -fx-font-weight: bold;
+}
+
+/* ---------- layout ---------- */
+
+.page {
+    -fx-padding: 24 28;
+    -fx-spacing: 18;
+}
+
+.card {
+    -fx-background-color: -app-card;
+    -fx-background-radius: 12;
+    -fx-border-color: -app-border;
+    -fx-border-radius: 12;
+    -fx-padding: 18;
+    -fx-spacing: 10;
+    -fx-effect: dropshadow(gaussian, rgba(15, 29, 69, 0.06), 12, 0, 0, 2);
+}
+
+.stat-card {
+    -fx-spacing: 14;
+    -fx-alignment: center-left;
+}
+
+/* Rounded coloured square behind an icon on a card. */
+.icon-badge {
+    -fx-min-width: 44;
+    -fx-min-height: 44;
+    -fx-max-width: 44;
+    -fx-max-height: 44;
+    -fx-background-radius: 12;
+    -fx-alignment: center;
+}
+
+.badge-blue { -fx-background-color: -app-soft-blue; }
+.badge-green { -fx-background-color: -app-soft-green; }
+.badge-purple { -fx-background-color: -app-soft-purple; }
+.badge-amber { -fx-background-color: -app-soft-amber; }
+.badge-red { -fx-background-color: -app-soft-red; }
+
+.badge-blue .icon { -fx-background-color: -app-primary; }
+.badge-green .icon { -fx-background-color: -app-green; }
+.badge-purple .icon { -fx-background-color: -app-purple; }
+.badge-amber .icon { -fx-background-color: -app-amber; }
+.badge-red .icon { -fx-background-color: -app-red; }
+
+/* ---------- sidebar ---------- */
+
+.sidebar {
+    -fx-background-color: -app-sidebar;
+    -fx-padding: 22 14;
+    -fx-spacing: 6;
+    -fx-pref-width: 220;
+    -fx-min-width: 220;
+}
+
+.brand {
+    -fx-spacing: 10;
+    -fx-alignment: center-left;
+    -fx-padding: 0 6 18 6;
+}
+
+.nav-item {
+    -fx-background-color: transparent;
+    -fx-text-fill: -app-sidebar-text;
+    -fx-alignment: center-left;
+    -fx-graphic-text-gap: 12;
+    -fx-padding: 10 12;
+    -fx-background-radius: 8;
+    -fx-cursor: hand;
+    -fx-max-width: infinity;
+}
+
+.nav-item .icon {
+    -fx-background-color: -app-sidebar-text;
+}
+
+.nav-item:hover {
+    -fx-background-color: rgba(255, 255, 255, 0.08);
+}
+
+.nav-item.active {
+    -fx-background-color: -app-sidebar-active;
+    -fx-text-fill: white;
+    -fx-font-weight: bold;
+}
+
+.nav-item.active .icon {
+    -fx-background-color: white;
+}
+
+.user-chip {
+    -fx-spacing: 10;
+    -fx-alignment: center-left;
+    -fx-padding: 10 6;
+}
+
+.avatar {
+    -fx-min-width: 36;
+    -fx-min-height: 36;
+    -fx-max-width: 36;
+    -fx-max-height: 36;
+    -fx-background-color: -app-primary;
+    -fx-background-radius: 18;
+    -fx-text-fill: white;
+    -fx-font-weight: bold;
+    -fx-alignment: center;
+}
+
+.user-name {
+    -fx-text-fill: white;
+    -fx-font-weight: bold;
+}
+
+.user-role {
+    -fx-text-fill: -app-sidebar-text;
+    -fx-font-size: 11px;
+}
+
+/* ---------- login / register ---------- */
+
+/* Building photo filling the left half of the login screen; the url is relative to this stylesheet. */
+.login-photo {
+    -fx-background-image: url("../images/apex-bank-logo.jpeg");
+    -fx-background-size: cover;
+    -fx-background-position: center;
+    -fx-pref-width: 420;
+}
+
+.form-panel {
+    -fx-background-color: -app-card;
+    -fx-padding: 48;
+    -fx-spacing: 14;
+    -fx-alignment: center-left;
+    -fx-pref-width: 440;
+}
+
+/* ---------- controls ---------- */
+
+.text-field, .password-field, .combo-box, .choice-box, .date-picker {
+    -fx-background-radius: 8;
+    -fx-border-radius: 8;
+}
+
+.text-field, .password-field {
+    -fx-padding: 9 12;
+}
+
+/* Give drop-downs the same thin border and white fill as the text fields. */
+.combo-box, .choice-box {
+    -fx-background-color: -app-border, -app-card;
+    -fx-background-insets: 0, 1;
+    -fx-background-radius: 8, 7;
+    -fx-padding: 3 4;
+}
+
+.button {
+    -fx-background-radius: 8;
+    -fx-padding: 8 16;
+    -fx-cursor: hand;
+}
+
 .button.primary {
-    -fx-background-color: #3f3aa8;
+    -fx-background-color: -app-primary;
     -fx-text-fill: white;
     -fx-font-weight: bold;
 }
 
 .button.primary:hover {
-    -fx-background-color: #2d2a6e;
+    -fx-background-color: -app-primary-dark;
+}
+
+.button.primary .icon {
+    -fx-background-color: white;
+}
+
+.button.danger-soft {
+    -fx-background-color: -app-soft-red;
+    -fx-text-fill: -app-red;
+    -fx-font-weight: bold;
+}
+
+.button.danger-soft .icon {
+    -fx-background-color: -app-red;
+}
+
+.button.success-soft {
+    -fx-background-color: -app-soft-green;
+    -fx-text-fill: -app-green;
+    -fx-font-weight: bold;
+}
+
+.button.success-soft .icon {
+    -fx-background-color: -app-green;
+}
+
+.big-button {
+    -fx-padding: 11 16;
+    -fx-font-size: 14px;
+}
+
+.hyperlink {
+    -fx-text-fill: -app-primary;
+}
+
+/* ---------- tables and lists ---------- */
+
+.table-view, .list-view {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent;
+}
+
+.table-view .column-header-background {
+    -fx-background-color: transparent;
+}
+
+.table-view .column-header, .table-view .filler {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent transparent -app-border transparent;
+    -fx-size: 36;
+}
+
+.table-view .column-header .label {
+    -fx-text-fill: -app-muted;
+    -fx-font-weight: bold;
+    -fx-alignment: center-left;
+}
+
+.table-row-cell {
+    -fx-background-color: -app-card;
+    -fx-border-color: transparent transparent -app-border transparent;
+    -fx-cell-size: 38;
+}
+
+.table-row-cell:selected {
+    -fx-background-color: -app-soft-blue;
+}
+
+.table-row-cell .table-cell {
+    -fx-text-fill: -app-text;
+    -fx-border-color: transparent;
+}
+
+.table-row-cell:empty {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent;
+}
+
+.list-cell {
+    -fx-background-color: -app-card;
+    -fx-text-fill: -app-text;
+    -fx-padding: 8 10;
+}
+
+.list-cell:filled {
+    -fx-border-color: transparent transparent -app-border transparent;
 }
 
 .alert-list {
-    -fx-pref-height: 90;
+    -fx-pref-height: 120;
     -fx-min-height: 90;
 }
+
+.table-row-cell .table-cell.money-in, .money-in { -fx-text-fill: -app-green; -fx-font-weight: bold; }
+.table-row-cell .table-cell.money-out, .money-out { -fx-text-fill: -app-red; -fx-font-weight: bold; }
+
+.pill {
+    -fx-padding: 2 10;
+    -fx-background-radius: 10;
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+}
+
+.pill-green { -fx-background-color: -app-soft-green; -fx-text-fill: -app-green; }
+.pill-red { -fx-background-color: -app-soft-red; -fx-text-fill: -app-red; }
+.pill-amber { -fx-background-color: -app-soft-amber; -fx-text-fill: -app-amber; }
+.pill-blue { -fx-background-color: -app-soft-blue; -fx-text-fill: -app-primary; }
+
+/* A TabPane switched from the sidebar, so its own tab strip is hidden. */
+.tab-pane.no-tabs > .tab-header-area {
+    -fx-pref-height: 0;
+    -fx-min-height: 0;
+    -fx-max-height: 0;
+    visibility: hidden;
+}
+
+.tab-pane > .tab-content-area {
+    -fx-background-color: transparent;
+}
+
+/* ---------- chart ---------- */
+
+.chart-plot-background {
+    -fx-background-color: transparent;
+}
+
+.chart-vertical-grid-lines {
+    -fx-stroke: transparent;
+}
+
+.chart-horizontal-grid-lines {
+    -fx-stroke: -app-border;
+}
+
+.axis {
+    -fx-tick-label-fill: -app-muted;
+}
+
+.chart-legend {
+    -fx-background-color: transparent;
+}
+
+.chart-legend-item {
+    -fx-text-fill: -app-text;
+}
+
+.default-color0.chart-bar, .default-color0.chart-legend-item-symbol {
+    -fx-bar-fill: -app-primary;
+    -fx-background-color: -app-primary;
+}
+
+.default-color1.chart-bar, .default-color1.chart-legend-item-symbol {
+    -fx-bar-fill: #9db8ff;
+    -fx-background-color: #9db8ff;
+}
+
+/* ---------- icons ----------
+ * An icon is a small Region whose shape is an SVG path, coloured by -fx-background-color.
+ * Paths are from Google's Material Icons (Apache License 2.0).
+ */
+.icon {
+    -fx-min-width: 18;
+    -fx-min-height: 18;
+    -fx-max-width: 18;
+    -fx-max-height: 18;
+    -fx-background-color: -app-muted;
+    -fx-scale-shape: true;
+}
+
+.icon-small {
+    -fx-min-width: 12;
+    -fx-min-height: 12;
+    -fx-max-width: 12;
+    -fx-max-height: 12;
+}
+
+/* Small rounded square holding a transaction type icon in a table. */
+.type-badge {
+    -fx-background-radius: 6;
+    -fx-min-width: 22;
+    -fx-min-height: 22;
+    -fx-max-width: 22;
+    -fx-max-height: 22;
+}
+
+.icon-large {
+    -fx-min-width: 22;
+    -fx-min-height: 22;
+    -fx-max-width: 22;
+    -fx-max-height: 22;
+}
+
+.icon-bank { -fx-shape: "M4 10v7h3v-7H4zm6 0v7h3v-7h-3zM2 22h19v-3H2v3zm14-12v7h3v-7h-3zm-4.5-9L2 6v2h19V6l-9.5-5z"; }
+.icon-dashboard { -fx-shape: "M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z"; }
+.icon-transfer { -fx-shape: "M6.99 11L3 15l3.99 4v-3H14v-2H6.99v-3zM21 9l-3.99-4v3H10v2h7.01v3L21 9z"; }
+.icon-statement { -fx-shape: "M14 2H6c-1.1 0-1.99.9-1.99 2L4 20c0 1.1.89 2 1.99 2H18c1.1 0 2-.9 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z"; }
+.icon-money { -fx-shape: "M11.8 10.9c-2.27-.59-3-1.2-3-2.15 0-1.09 1.01-1.85 2.7-1.85 1.78 0 2.44.85 2.5 2.1h2.21c-.07-1.72-1.12-3.3-3.21-3.81V3h-3v2.16c-1.94.42-3.5 1.68-3.5 3.61 0 2.31 1.91 3.46 4.7 4.13 2.5.6 3 1.48 3 2.41 0 .69-.49 1.79-2.7 1.79-2.06 0-2.87-.92-2.98-2.1h-2.2c.12 2.19 1.76 3.42 3.68 3.83V21h3v-2.15c1.95-.37 3.5-1.5 3.5-3.55 0-2.84-2.43-3.81-4.7-4.4z"; }
+.icon-key { -fx-shape: "M12.65 10C11.83 7.67 9.61 6 7 6c-3.31 0-6 2.69-6 6s2.69 6 6 6c2.61 0 4.83-1.67 5.65-4H17v4h4v-4h2v-4H12.65zM7 14c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2z"; }
+.icon-logout { -fx-shape: "M17 7l-1.41 1.41L18.17 11H8v2h10.17l-2.58 2.58L17 17l5-5zM4 5h8V3H4c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h8v-2H4V5z"; }
+.icon-wallet { -fx-shape: "M21 18v1c0 1.1-.9 2-2 2H5c-1.11 0-2-.9-2-2V5c0-1.1.89-2 2-2h14c1.1 0 2 .9 2 2v1h-9c-1.11 0-2 .9-2 2v8c0 1.1.89 2 2 2h9zm-9-2h10V8H12v8zm4-2.5c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5z"; }
+.icon-card { -fx-shape: "M20 4H4c-1.11 0-1.99.89-1.99 2L2 18c0 1.11.89 2 2 2h16c1.11 0 2-.89 2-2V6c0-1.11-.89-2-2-2zm0 14H4v-6h16v6zm0-10H4V6h16v2z"; }
+.icon-lock { -fx-shape: "M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z"; }
+.icon-bell { -fx-shape: "M12 22c1.1 0 2-.9 2-2h-4c0 1.1.89 2 2 2zm6-6v-5c0-3.07-1.64-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.63 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z"; }
+.icon-in { -fx-shape: "M20 12l-1.41-1.41L13 16.17V4h-2v12.17l-5.58-5.59L4 12l8 8 8-8z"; }
+.icon-out { -fx-shape: "M4 12l1.41 1.41L11 7.83V20h2V7.83l5.58 5.59L20 12l-8-8-8 8z"; }
+.icon-interest { -fx-shape: "M16 6l2.29 2.29-4.88 4.88-4-4L2 16.59 3.41 18l6-6 4 4 6.3-6.29L22 12V6z"; }
+.icon-fee { -fx-shape: "M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm5 11H7v-2h10v2z"; }
+.icon-undo { -fx-shape: "M12.5 8c-2.65 0-5.05.99-6.9 2.6L2 7v9h9l-3.62-3.62c1.39-1.16 3.16-1.88 5.12-1.88 3.54 0 6.55 2.31 7.6 5.5l2.37-.78C21.08 11.03 17.15 8 12.5 8z"; }
+.icon-people { -fx-shape: "M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"; }
+.icon-warning { -fx-shape: "M1 21h22L12 2 1 21zm12-3h-2v-2h2v2zm0-4h-2v-4h2v4z"; }
+.icon-theme { -fx-shape: "M12 3a9 9 0 1 0 9 9c0-.46-.04-.92-.1-1.36a5.389 5.389 0 0 1-4.4 2.26 5.403 5.403 0 0 1-3.14-9.8c-.44-.06-.9-.1-1.36-.1z"; }

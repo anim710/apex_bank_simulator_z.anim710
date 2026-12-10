@@ -15,6 +15,7 @@ A desktop bank account simulator built with Java 17, JavaFX 21 and MySQL 8.
   The dashboard checks every minute and reminds you 3 days before an installment is due (and when it is overdue).
 - **Alerts:** low balance and large withdrawal alerts (Observer pattern).
 - **Admin panel:** all customers (unlock logins), all accounts (freeze/unfreeze), loan requests, fraud flags, total deposits, a once-a-month interest and fees run, and transaction reversal (a REVERSAL row moves the money back; a transfer is undone on both sides; each row can be reversed only once).
+- **Look:** sidebar menu, summary cards, a monthly money in/out chart, coloured amounts and status badges, and a light/dark mode switch.
 - **Safety:** PINs hashed with BCrypt, row locks so parallel transfers never lose money, fraud flags for very large or very frequent withdrawals.
 
 ## Set up

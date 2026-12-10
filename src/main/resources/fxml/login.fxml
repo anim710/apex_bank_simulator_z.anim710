@@ -5,14 +5,23 @@
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.control.PasswordField?>
 <?import javafx.scene.control.TextField?>
+<?import javafx.scene.image.Image?>
+<?import javafx.scene.image.ImageView?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
 <?import javafx.scene.layout.VBox?>
 
-<VBox xmlns:fx="http://javafx.com/fxml" fx:controller="com.bank.controller.LoginController"
-      styleClass="form" spacing="12" alignment="CENTER" prefWidth="420">
-    <Label text="Apex Bank" styleClass="title"/>
-    <Label text="Log in to your account" styleClass="subtitle"/>
-    <TextField fx:id="emailField" promptText="Email"/>
-    <PasswordField fx:id="pinField" promptText="PIN" onAction="#onLogin"/>
-    <Button text="Log in" defaultButton="true" maxWidth="Infinity" styleClass="primary" onAction="#onLogin"/>
-    <Hyperlink text="New customer? Create an account" onAction="#onRegister"/>
-</VBox>
+<HBox xmlns:fx="http://javafx.com/fxml" fx:controller="com.bank.controller.LoginController" minHeight="500">
+    <Region styleClass="login-photo" HBox.hgrow="ALWAYS"/>
+    <VBox styleClass="form-panel">
+        <ImageView fitWidth="140" preserveRatio="true" smooth="true">
+            <Image url="@../images/apex-bank-logo-white.jpeg"/>
+        </ImageView>
+        <Label text="Welcome back" styleClass="title"/>
+        <Label text="Log in to your account" styleClass="subtitle"/>
+        <TextField fx:id="emailField" promptText="Email"/>
+        <PasswordField fx:id="pinField" promptText="PIN" onAction="#onLogin"/>
+        <Button text="Log in" defaultButton="true" maxWidth="Infinity" styleClass="primary" onAction="#onLogin"/>
+        <Hyperlink text="New customer? Create an account" onAction="#onRegister"/>
+    </VBox>
+</HBox>

@@ -13,19 +13,29 @@
 <?import javafx.scene.layout.VBox?>
 
 <BorderPane xmlns:fx="http://javafx.com/fxml" fx:controller="com.bank.controller.StatementController"
-            prefWidth="960" prefHeight="640">
-    <top>
-        <HBox styleClass="header" spacing="10" alignment="CENTER_LEFT">
-            <Label text="Statements" styleClass="header-title"/>
-            <Region HBox.hgrow="ALWAYS"/>
-            <Button text="Back to dashboard" onAction="#onBack"/>
-        </HBox>
-    </top>
+            prefWidth="1200" prefHeight="760">
+    <left>
+        <fx:include source="sidebar.fxml"/>
+    </left>
     <center>
-        <VBox styleClass="section">
-            <HBox spacing="10" alignment="CENTER_LEFT">
+        <VBox styleClass="page">
+            <HBox alignment="CENTER_LEFT" spacing="10">
+                <VBox>
+                    <Label text="Statements" styleClass="page-title"/>
+                    <Label text="View your transaction history and download it." styleClass="subtitle"/>
+                </VBox>
+                <Region HBox.hgrow="ALWAYS"/>
+                <Button text="Export PDF" styleClass="danger-soft" onAction="#onExportPdf">
+                    <graphic><Region styleClass="icon,icon-statement"/></graphic>
+                </Button>
+                <Button text="Export CSV" styleClass="success-soft" onAction="#onExport">
+                    <graphic><Region styleClass="icon,icon-statement"/></graphic>
+                </Button>
+            </HBox>
+
+            <HBox styleClass="card" spacing="10" alignment="CENTER_LEFT">
                 <Label text="Account"/>
-                <ComboBox fx:id="accountChoice" prefWidth="280"/>
+                <ComboBox fx:id="accountChoice" prefWidth="270"/>
                 <Label text="From"/>
                 <DatePicker fx:id="fromPicker" prefWidth="130"/>
                 <Label text="To"/>
@@ -33,28 +43,30 @@
                 <ChoiceBox fx:id="typeChoice"/>
                 <Button text="Show" styleClass="primary" onAction="#onShow"/>
             </HBox>
-            <TableView fx:id="historyTable" VBox.vgrow="ALWAYS">
-                <placeholder>
-                    <Label text="Choose an account and dates, then click Show."/>
-                </placeholder>
-                <columns>
-                    <TableColumn fx:id="dateColumn" text="Date" prefWidth="150"/>
-                    <TableColumn fx:id="typeColumn" text="Type" prefWidth="110"/>
-                    <TableColumn fx:id="amountColumn" text="Amount" prefWidth="130"/>
-                    <TableColumn fx:id="fromColumn" text="From" prefWidth="130"/>
-                    <TableColumn fx:id="toColumn" text="To" prefWidth="130"/>
-                    <TableColumn fx:id="balanceColumn" text="Balance after" prefWidth="130"/>
-                </columns>
-                <columnResizePolicy>
-                    <TableView fx:constant="CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN"/>
-                </columnResizePolicy>
-            </TableView>
-            <HBox spacing="10">
+
+            <VBox styleClass="card" VBox.vgrow="ALWAYS">
+                <TableView fx:id="historyTable" VBox.vgrow="ALWAYS">
+                    <placeholder>
+                        <Label text="Choose an account and dates, then click Show." styleClass="muted"/>
+                    </placeholder>
+                    <columns>
+                        <TableColumn fx:id="dateColumn" text="Date and time" prefWidth="150"/>
+                        <TableColumn fx:id="typeColumn" text="Type" prefWidth="130"/>
+                        <TableColumn fx:id="amountColumn" text="Amount" prefWidth="130"/>
+                        <TableColumn fx:id="fromColumn" text="From" prefWidth="120"/>
+                        <TableColumn fx:id="toColumn" text="To" prefWidth="120"/>
+                        <TableColumn fx:id="balanceColumn" text="Balance after" prefWidth="130"/>
+                    </columns>
+                    <columnResizePolicy>
+                        <TableView fx:constant="CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN"/>
+                    </columnResizePolicy>
+                </TableView>
+            </VBox>
+
+            <HBox styleClass="card" spacing="14" alignment="CENTER_LEFT">
                 <Button text="Summary for the 'From' month" onAction="#onMonthlySummary"/>
-                <Button text="Export to CSV" onAction="#onExport"/>
-                <Button text="Export to PDF" onAction="#onExportPdf"/>
+                <Label fx:id="summaryLabel" wrapText="true" HBox.hgrow="ALWAYS"/>
             </HBox>
-            <Label fx:id="summaryLabel" wrapText="true"/>
         </VBox>
     </center>
 </BorderPane>

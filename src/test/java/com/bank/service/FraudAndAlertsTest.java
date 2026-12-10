@@ -50,7 +50,7 @@ class FraudAndAlertsTest extends DatabaseTestSupport {
         List<FraudFlag> flags = tx.inTransaction(conn -> fraudFlagDAO.findRecent(conn, 10));
         assertEquals(1, flags.size());
         assertTrue(flags.get(0).reason().startsWith("Large withdraw"), flags.get(0).reason());
-        assertTrue(notifications.takeAlerts(alice.getId()).stream().anyMatch(alert -> alert.startsWith("Large withdrawal")));
+        assertTrue(notifications.alertsFor(alice.getId()).stream().anyMatch(alert -> alert.startsWith("Large withdrawal")));
     }
 
     @Test
@@ -74,10 +74,10 @@ class FraudAndAlertsTest extends DatabaseTestSupport {
         createAccount(AccountType.SAVINGS, alice.getId(), ACCOUNT, "1500.00");
 
         transactions.deposit(alice, ACCOUNT, new BigDecimal("1.00"));
-        assertTrue(notifications.takeAlerts(alice.getId()).isEmpty());
+        assertTrue(notifications.alertsFor(alice.getId()).isEmpty());
 
         transactions.withdraw(alice, ACCOUNT, new BigDecimal("600.00"));
-        List<String> alerts = notifications.takeAlerts(alice.getId());
+        List<String> alerts = notifications.alertsFor(alice.getId());
         assertEquals(1, alerts.size());
         assertTrue(alerts.get(0).startsWith("Low balance"), alerts.get(0));
     }
@@ -89,8 +89,27 @@ class FraudAndAlertsTest extends DatabaseTestSupport {
 
         transactions.withdraw(alice, ACCOUNT, new BigDecimal("600.00"));
 
-        assertTrue(notifications.takeAlerts(bobId).isEmpty());
-        assertEquals(1, notifications.takeAlerts(alice.getId()).size());
+        assertTrue(notifications.alertsFor(bobId).isEmpty());
+        assertEquals(1, notifications.alertsFor(alice.getId()).size());
+    }
+
+    @Test
+    void alertsStayUntilLogoutAndOnlyTheNewestAreKept() throws Exception {
+        createAccount(AccountType.CURRENT, alice.getId(), ACCOUNT, "100000.00");
+        transactions.withdraw(alice, ACCOUNT, new BigDecimal("60000.00"));
+
+        assertEquals(1, notifications.alertsFor(alice.getId()).size());
+        assertEquals(1, notifications.alertsFor(alice.getId()).size(), "reading must not remove alerts");
+
+        for (int i = 0; i < NotificationCenter.MAX_ALERTS_KEPT + 5; i++) {
+            notifications.addAlert(alice.getId(), "alert " + i);
+        }
+        List<String> kept = notifications.alertsFor(alice.getId());
+        assertEquals(NotificationCenter.MAX_ALERTS_KEPT, kept.size());
+        assertEquals("alert " + (NotificationCenter.MAX_ALERTS_KEPT + 4), kept.get(kept.size() - 1));
+
+        notifications.clearAlerts(alice.getId());
+        assertTrue(notifications.alertsFor(alice.getId()).isEmpty());
     }
 
     @Test

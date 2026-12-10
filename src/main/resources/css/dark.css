@@ -1,0 +1,19 @@
+/* Dark mode: loaded after app.css, it only gives the named colours darker values. */
+.root {
+    -app-bg: #0b1220;
+    -app-card: #131c2e;
+    -app-text: #e6ebf5;
+    -app-muted: #8f9ab3;
+    -app-border: #243049;
+    -app-soft-blue: #1a2a52;
+    -app-soft-green: #10301f;
+    -app-soft-red: #3a1a1d;
+    -app-soft-amber: #3a2d0f;
+    -app-soft-purple: #2a1f4d;
+
+    -fx-base: #1b2538;
+    -fx-control-inner-background: #18223a;
+    -fx-text-base-color: #e6ebf5;
+    -fx-text-inner-color: #e6ebf5;
+    -fx-prompt-text-fill: #6f7a92;
+}

@@ -35,8 +35,11 @@ public final class TimeUtil {
 
     /** Shows a stored UTC time in the user's own time zone. */
     public static String formatLocal(LocalDateTime utc) {
-        return utc.atOffset(ZoneOffset.UTC)
-                .atZoneSameInstant(ZoneId.systemDefault())
-                .format(DISPLAY_FORMAT);
+        return toLocal(utc).format(DISPLAY_FORMAT);
+    }
+
+    /** A stored UTC time as the user's local time. */
+    public static LocalDateTime toLocal(LocalDateTime utc) {
+        return utc.atOffset(ZoneOffset.UTC).atZoneSameInstant(ZoneId.systemDefault()).toLocalDateTime();
     }
 }

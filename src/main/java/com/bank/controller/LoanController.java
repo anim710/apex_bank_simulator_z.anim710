@@ -1,6 +1,9 @@
 package com.bank.controller;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.Comparator;
+import java.util.List;
 
 import javafx.beans.property.ReadOnlyStringWrapper;
 import javafx.fxml.FXML;
@@ -16,6 +19,7 @@ import com.bank.model.Account;
 import com.bank.model.AccountStatus;
 import com.bank.model.AccountType;
 import com.bank.model.Loan;
+import com.bank.model.LoanStatus;
 import com.bank.model.User;
 import com.bank.service.LoanService;
 import com.bank.service.Services;
@@ -33,6 +37,12 @@ public class LoanController {
     private TextField monthsField;
     @FXML
     private Label emiLabel;
+    @FXML
+    private Label activeLoansLabel;
+    @FXML
+    private Label remainingLabel;
+    @FXML
+    private Label nextDueLabel;
     @FXML
     private TableView<Loan> loanTable;
     @FXML
@@ -77,6 +87,7 @@ public class LoanController {
         emiColumn.setCellValueFactory(row -> text(Formats.money(row.getValue().emi())));
         progressColumn.setCellValueFactory(row -> text(row.getValue().paidInstallments() + " / " + row.getValue().months()));
         statusColumn.setCellValueFactory(row -> text(row.getValue().status().name()));
+        statusColumn.setCellFactory(Cells::statusPill);
         accountColumn.setCellValueFactory(row -> text(row.getValue().accountNumber()));
 
         UiTask.run(() -> services.accounts().myAccounts(user), accounts -> accountChoice.getItems().setAll(
@@ -129,13 +140,17 @@ public class LoanController {
         });
     }
 
-    @FXML
-    private void onBack() {
-        Navigator.goTo(Navigator.DASHBOARD);
-    }
-
     private void loadLoans() {
-        UiTask.run(() -> services.loans().myLoans(user), loans -> loanTable.getItems().setAll(loans));
+        UiTask.run(() -> services.loans().myLoans(user), loans -> {
+            loanTable.getItems().setAll(loans);
+            List<Loan> active = loans.stream().filter(loan -> loan.status() == LoanStatus.APPROVED).toList();
+            activeLoansLabel.setText(String.valueOf(active.size()));
+            remainingLabel.setText(Formats.money(active.stream()
+                    .map(loan -> loan.emi().multiply(BigDecimal.valueOf(loan.remainingInstallments())))
+                    .reduce(BigDecimal.ZERO, BigDecimal::add)));
+            nextDueLabel.setText(active.stream().map(Loan::nextDueDate).min(Comparator.naturalOrder())
+                    .map(LocalDate::toString).orElse("-"));
+        });
     }
 
     /** Shows the monthly installment while the user types. */

@@ -122,6 +122,33 @@ class ReportServiceTest extends DatabaseTestSupport {
         }
     }
 
+    @Test
+    void recentActivityAddsMoneyInAndOutPerMonth() throws Exception {
+        List<ReportService.MonthActivity> activity = reports.recentActivity(alice, 6);
+
+        assertEquals(6, activity.size());
+        ReportService.MonthActivity thisMonth = activity.get(5);
+        assertEquals(YearMonth.now(), thisMonth.month());
+        assertEquals(money("100.00"), thisMonth.moneyIn());
+        assertEquals(money("50.00"), thisMonth.moneyOut());
+        assertEquals(BigDecimal.ZERO, activity.get(0).moneyIn());
+    }
+
+    @Test
+    void activityIgnoresRowsOutsideTheMonths() {
+        YearMonth first = YearMonth.of(2026, 1);
+        Transaction inRange = new Transaction(1, ALICE, TransactionType.DEPOSIT, money("5.00"), null, ALICE,
+                money("5.00"), LocalDateTime.of(2026, 2, 15, 12, 0));
+        Transaction tooOld = new Transaction(2, ALICE, TransactionType.DEPOSIT, money("7.00"), null, ALICE,
+                money("12.00"), LocalDateTime.of(2025, 6, 15, 12, 0));
+
+        List<ReportService.MonthActivity> activity = ReportService.activityByMonth(List.of(inRange, tooOld), first, 3);
+
+        assertEquals(List.of(YearMonth.of(2026, 1), YearMonth.of(2026, 2), YearMonth.of(2026, 3)),
+                activity.stream().map(ReportService.MonthActivity::month).toList());
+        assertEquals(money("5.00"), activity.get(1).moneyIn());
+    }
+
     private static User customer(String email) throws Exception {
         return new Customer(createCustomer(email), "Test User", email, "01700000000", null, FAKE_PIN_HASH, 0, false);
     }
