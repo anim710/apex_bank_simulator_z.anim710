@@ -118,8 +118,17 @@ class InsightServiceTest extends DatabaseTestSupport {
         assertTrue(ai.prompt.contains("Monthly installment (EMI): " + loan.emi().toPlainString()), ai.prompt);
         assertTrue(ai.prompt.contains("money in 2500.00, money out 1000.00, 3 transactions"), ai.prompt);
         assertTrue(ai.prompt.contains("Other loans of this customer:\n  (none)"), ai.prompt);
+        assertTrue(ai.prompt.contains("Average money in per month: 833.33"), ai.prompt);
+        assertTrue(ai.prompt.contains("Installment as a share of average monthly money in: 53%"), ai.prompt);
+        assertTrue(ai.instructions.contains("Do not do your own arithmetic"));
         assertTrue(ai.instructions.contains("Suggestion: approve"));
         assertNoPersonalData(ai.prompt);
+    }
+
+    @Test
+    void installmentShareSaysSoWhenNoMoneyCameIn() {
+        assertEquals("Installment as a share of average monthly money in: no money came in\n",
+                InsightService.installmentShare(new BigDecimal("444.24"), BigDecimal.ZERO));
     }
 
     @Test

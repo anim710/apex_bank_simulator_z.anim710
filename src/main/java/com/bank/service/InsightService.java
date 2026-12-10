@@ -1,6 +1,7 @@
 package com.bank.service;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.YearMonth;
@@ -41,6 +42,7 @@ public class InsightService {
     static final int FLAG_HISTORY_DAYS = 7;
     /** How far back the history sent with a loan request goes. */
     static final int LOAN_HISTORY_DAYS = 90;
+    private static final int DAYS_PER_MONTH = 30;
     /** Most transaction lines sent in one prompt (the newest ones), to keep requests small. */
     static final int MAX_ROWS_SENT = 30;
 
@@ -125,6 +127,8 @@ public class InsightService {
                 .append("Last ").append(LOAN_HISTORY_DAYS).append(" days: money in ").append(moneyIn.toPlainString())
                 .append(", money out ").append(moneyOut.toPlainString())
                 .append(", ").append(data.rows().size()).append(" transactions\n")
+                .append("Average money in per month: ").append(averagePerMonth(moneyIn).toPlainString()).append('\n')
+                .append(installmentShare(loan.emi(), averagePerMonth(moneyIn)))
                 .append("Other loans of this customer:\n");
         if (otherLoans.isEmpty()) {
             prompt.append("  (none)\n");
@@ -137,8 +141,21 @@ public class InsightService {
         }
         return ask(BASE_INSTRUCTIONS + "You help a bank admin review a loan request. Start with exactly one of "
                 + "'Suggestion: approve', 'Suggestion: reject' or 'Suggestion: needs more information', then give at "
-                + "most three short reasons in sentences, under 100 words in total. You only advise; the admin decides.",
+                + "most three short reasons in sentences, under 100 words in total. You only advise; the admin decides. "
+                + "Do not do your own arithmetic: quote the averages and shares exactly as given.",
                 prompt.toString());
+    }
+
+    /** Money in over LOAN_HISTORY_DAYS, as an amount per 30-day month. */
+    private static BigDecimal averagePerMonth(BigDecimal moneyIn) {
+        return moneyIn.divide(BigDecimal.valueOf(LOAN_HISTORY_DAYS / DAYS_PER_MONTH), 2, RoundingMode.HALF_UP);
+    }
+
+    /** Worked out here, because small AI models slip on arithmetic (a 90-day total was once read as monthly). */
+    static String installmentShare(BigDecimal emi, BigDecimal averageMonthlyIn) {
+        String share = averageMonthlyIn.signum() == 0 ? "no money came in"
+                : emi.multiply(BigDecimal.valueOf(100)).divide(averageMonthlyIn, 0, RoundingMode.HALF_UP) + "%";
+        return "Installment as a share of average monthly money in: " + share + "\n";
     }
 
     /**
