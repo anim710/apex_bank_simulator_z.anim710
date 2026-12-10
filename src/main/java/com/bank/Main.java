@@ -1,30 +1,51 @@
 package com.bank;
 
-import java.io.IOException;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 
 import javafx.application.Application;
-import javafx.fxml.FXMLLoader;
-import javafx.scene.Parent;
-import javafx.scene.Scene;
+import javafx.application.Platform;
 import javafx.stage.Stage;
 
+import com.bank.controller.Dialogs;
+import com.bank.controller.Navigator;
+import com.bank.service.Services;
+import com.bank.util.AppConfig;
+import com.bank.util.DatabaseConnection;
+import com.bank.util.DatabaseMigrator;
+import com.bank.util.LoggingSetup;
+
 /**
- * Starting point of the app. JavaFX calls start() and gives us the main window (the "stage").
+ * Starting point of the app: read settings, prepare the database, build the services, show the login screen.
  */
 public class Main extends Application {
 
+    private static final Logger LOG = Logger.getLogger(Main.class.getName());
     private static final String APP_TITLE = "Apex Bank Simulator";
-    private static final String FIRST_SCREEN = "/fxml/login.fxml";
 
     @Override
-    public void start(Stage stage) throws IOException {
-        Parent root = FXMLLoader.load(getClass().getResource(FIRST_SCREEN));
+    public void start(Stage stage) {
+        try {
+            AppConfig config = AppConfig.load();
+            DatabaseConnection.configure(config.dbUrl(), config.dbUser(), config.dbPassword());
+            new DatabaseMigrator(DatabaseConnection.getInstance()).migrate();
+
+            Services services = Services.create(DatabaseConnection.getInstance());
+            services.auth().ensureAdminExists(config.adminEmail(), config.adminPin());
+            Navigator.init(stage, services);
+        } catch (Exception e) {
+            LOG.log(Level.SEVERE, "The app could not start", e);
+            Dialogs.error("The app could not start:\n" + e.getMessage());
+            Platform.exit();
+            return;
+        }
         stage.setTitle(APP_TITLE);
-        stage.setScene(new Scene(root));
+        Navigator.goTo(Navigator.LOGIN);
         stage.show();
     }
 
     public static void main(String[] args) {
+        LoggingSetup.configure();
         launch(args);
     }
 }

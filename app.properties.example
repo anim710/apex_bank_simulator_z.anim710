@@ -1,0 +1,11 @@
+# Copy this file to app.properties and fill in your own values.
+# app.properties is listed in .gitignore, so your password never goes to GitHub.
+
+# The database "apex_bank" is created automatically on first start.
+db.url=jdbc:mysql://localhost:3306/apex_bank?createDatabaseIfNotExist=true&connectTimeout=5000
+db.user=root
+db.password=
+
+# The first admin login. It is created on first start if no admin exists yet. PIN = 4 to 6 digits.
+admin.email=admin@apexbank.local
+admin.pin=
