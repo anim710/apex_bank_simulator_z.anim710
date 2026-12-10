@@ -21,6 +21,7 @@ public final class Navigator {
     public static final String LOGIN = "login.fxml";
     public static final String REGISTER = "register.fxml";
     public static final String DASHBOARD = "dashboard.fxml";
+    public static final String TRANSACTION = "transaction.fxml";
 
     private static final String FXML_FOLDER = "/fxml/";
     private static final String STYLESHEET = "/css/app.css";

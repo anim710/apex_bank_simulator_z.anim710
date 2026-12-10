@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.ChoiceBox?>
+<?import javafx.scene.control.ComboBox?>
+<?import javafx.scene.control.Hyperlink?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.VBox?>
+
+<VBox xmlns:fx="http://javafx.com/fxml" fx:controller="com.bank.controller.TransactionController"
+      styleClass="form" spacing="10" prefWidth="480">
+    <Label text="Move money" styleClass="title"/>
+    <Label text="What do you want to do?"/>
+    <ChoiceBox fx:id="operationChoice" maxWidth="Infinity"/>
+    <Label text="Your account"/>
+    <ComboBox fx:id="accountChoice" maxWidth="Infinity" promptText="Choose an account"/>
+    <Label fx:id="toAccountLabel" text="Send to account number"/>
+    <TextField fx:id="toAccountField" promptText="10-digit account number"/>
+    <Label text="Amount"/>
+    <TextField fx:id="amountField" promptText="0.00" onAction="#onSubmit"/>
+    <Button text="Confirm" defaultButton="true" maxWidth="Infinity" styleClass="primary" onAction="#onSubmit"/>
+    <Hyperlink text="Back to dashboard" onAction="#onBack"/>
+</VBox>

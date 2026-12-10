@@ -6,12 +6,16 @@ import java.util.logging.Logger;
 
 import javafx.scene.control.Alert;
 import javafx.scene.control.ButtonType;
+import javafx.scene.control.ChoiceBox;
 import javafx.scene.control.Dialog;
 import javafx.scene.control.Label;
 import javafx.scene.control.PasswordField;
+import javafx.scene.control.TextField;
 import javafx.scene.layout.GridPane;
+import javafx.util.StringConverter;
 
 import com.bank.exception.BankException;
+import com.bank.model.AccountType;
 
 /** Pop-up messages shared by all screens. */
 public final class Dialogs {
@@ -20,6 +24,10 @@ public final class Dialogs {
 
     /** The three PIN boxes of the "Change PIN" dialog. */
     public record PinChange(String currentPin, String newPin, String confirmPin) {
+    }
+
+    /** What was chosen in the "Open account" dialog. */
+    public record OpenAccountRequest(AccountType type, String openingDepositText) {
     }
 
     private Dialogs() {
@@ -72,6 +80,43 @@ public final class Dialogs {
         return dialog.showAndWait()
                 .filter(ButtonType.OK::equals)
                 .map(ok -> new PinChange(current.getText(), newPin.getText(), confirm.getText()));
+    }
+
+    public static Optional<OpenAccountRequest> askOpenAccount() {
+        ChoiceBox<AccountType> typeChoice = new ChoiceBox<>();
+        typeChoice.getItems().setAll(AccountType.values());
+        typeChoice.setValue(AccountType.SAVINGS);
+        typeChoice.setConverter(new StringConverter<>() {
+            @Override
+            public String toString(AccountType type) {
+                return type == null ? "" : Formats.typeName(type);
+            }
+
+            @Override
+            public AccountType fromString(String text) {
+                return null;
+            }
+        });
+        TextField depositField = new TextField();
+        depositField.setPromptText("0.00");
+
+        GridPane form = new GridPane();
+        form.setHgap(10);
+        form.setVgap(10);
+        form.addRow(0, new Label("Account type"), typeChoice);
+        form.addRow(1, new Label("First deposit"), depositField);
+        form.add(new Label("Savings: 4% a year, keep 500 or pay a 50 fee each month.\n"
+                + "Current: no interest, overdraft up to 10,000.\n"
+                + "Fixed deposit: 7% a year, locked for 1 year (2% fee to take money out early)."), 0, 2, 2, 1);
+
+        Dialog<ButtonType> dialog = new Dialog<>();
+        dialog.setTitle("Open a new account");
+        dialog.getDialogPane().setContent(form);
+        dialog.getDialogPane().getButtonTypes().addAll(ButtonType.OK, ButtonType.CANCEL);
+
+        return dialog.showAndWait()
+                .filter(ButtonType.OK::equals)
+                .map(ok -> new OpenAccountRequest(typeChoice.getValue(), depositField.getText()));
     }
 
     private static void show(Alert.AlertType type, String message) {
