@@ -23,6 +23,11 @@ public final class UiTask {
     }
 
     public static <T> void run(Work<T> work, Consumer<T> onSuccess) {
+        run(work, onSuccess, Dialogs::error);
+    }
+
+    /** Same as above, but the screen decides what to do when the work fails. */
+    public static <T> void run(Work<T> work, Consumer<T> onSuccess, Consumer<Throwable> onFailure) {
         Task<T> task = new Task<>() {
             @Override
             protected T call() throws Exception {
@@ -30,7 +35,7 @@ public final class UiTask {
             }
         };
         task.setOnSucceeded(event -> onSuccess.accept(task.getValue()));
-        task.setOnFailed(event -> Dialogs.error(task.getException()));
+        task.setOnFailed(event -> onFailure.accept(task.getException()));
 
         Thread thread = new Thread(task, "bank-ui-task");
         thread.setDaemon(true);

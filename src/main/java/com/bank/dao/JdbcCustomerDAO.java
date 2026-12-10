@@ -52,6 +52,18 @@ public class JdbcCustomerDAO implements CustomerDAO {
     }
 
     @Override
+    public Optional<User> findByIdForUpdate(Connection conn, long id) throws SQLException {
+        return JdbcHelper.queryOne(conn, SELECT + " WHERE id = ? FOR UPDATE", ps -> ps.setLong(1, id),
+                JdbcCustomerDAO::map);
+    }
+
+    @Override
+    public Optional<User> findByEmailForUpdate(Connection conn, String email) throws SQLException {
+        return JdbcHelper.queryOne(conn, SELECT + " WHERE email = ? FOR UPDATE", ps -> ps.setString(1, email),
+                JdbcCustomerDAO::map);
+    }
+
+    @Override
     public List<User> findAll(Connection conn) throws SQLException {
         return JdbcHelper.queryList(conn, SELECT + " ORDER BY id", JdbcHelper.NO_PARAMS, JdbcCustomerDAO::map);
     }

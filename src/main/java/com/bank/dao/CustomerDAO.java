@@ -17,6 +17,14 @@ public interface CustomerDAO {
 
     Optional<User> findByEmail(Connection conn, String email) throws SQLException;
 
+    /**
+     * Like findById / findByEmail, but also locks the row until the transaction ends. Used when checking a
+     * PIN, so two logins at the same moment can't both read the same wrong-PIN count.
+     */
+    Optional<User> findByIdForUpdate(Connection conn, long id) throws SQLException;
+
+    Optional<User> findByEmailForUpdate(Connection conn, String email) throws SQLException;
+
     List<User> findAll(Connection conn) throws SQLException;
 
     void updateLoginState(Connection conn, long id, int failedAttempts, boolean locked) throws SQLException;

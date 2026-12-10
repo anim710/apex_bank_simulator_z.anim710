@@ -1,5 +1,7 @@
 package com.bank.service;
 
+import java.sql.Connection;
+import java.sql.SQLException;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
@@ -13,6 +15,7 @@ import com.bank.exception.InvalidPinException;
 import com.bank.exception.ValidationException;
 import com.bank.model.Admin;
 import com.bank.model.Customer;
+import com.bank.model.Role;
 import com.bank.model.User;
 import com.bank.util.PasswordUtil;
 import com.bank.util.TransactionManager;
@@ -64,59 +67,43 @@ public class AuthService {
         String cleanEmail = normalizeEmail(email);
         String typedPin = pin == null ? "" : pin;
 
-        // The failed-attempt count must be SAVED even though login fails, so we decide inside the
-        // transaction and throw only after it has been committed.
+        // The wrong-PIN count must be SAVED even though login fails, so the transaction only reports
+        // what happened, and we throw after it has been committed.
         LoginResult result = tx.inTransaction(conn -> {
-            Optional<User> found = customerDAO.findByEmail(conn, cleanEmail);
+            Optional<User> found = customerDAO.findByEmailForUpdate(conn, cleanEmail);
             if (found.isEmpty()) {
-                return LoginResult.failed(false);
+                return new LoginResult(null, PinCheck.WRONG);
             }
-            User user = found.get();
-            if (user.isLocked()) {
-                return LoginResult.failed(true);
-            }
-            if (PasswordUtil.verify(typedPin, user.getPinHash())) {
-                if (user.getFailedLoginAttempts() > 0) {
-                    customerDAO.updateLoginState(conn, user.getId(), 0, false);
-                }
-                return LoginResult.success(user);
-            }
-            int failedAttempts = user.getFailedLoginAttempts() + 1;
-            boolean lockNow = failedAttempts >= MAX_FAILED_ATTEMPTS;
-            customerDAO.updateLoginState(conn, user.getId(), failedAttempts, lockNow);
-            if (lockNow) {
-                LOG.warning("Login locked after too many wrong PINs, user id=" + user.getId());
-            }
-            return LoginResult.failed(lockNow);
+            return new LoginResult(found.get(), checkPin(conn, found.get(), typedPin));
         });
 
-        if (result.locked()) {
-            throw new AccountLockedException();
-        }
-        if (result.user() == null) {
-            throw new InvalidPinException("Wrong email or PIN.");
-        }
+        throwUnlessOk(result.check(), "Wrong email or PIN.");
         LOG.info("User logged in, id=" + result.user().getId());
         return result.user();
     }
 
+    /** Wrong current PINs count towards the same 3-strike lock as login. */
     public void changePin(User user, String currentPin, String newPin) throws BankException {
         requirePinFormat(newPin);
         String newHash = PasswordUtil.hash(newPin);
-        tx.inTransaction(conn -> {
-            User fresh = customerDAO.findById(conn, user.getId()).orElseThrow(
-                    () -> new ValidationException("User not found."));
-            if (currentPin == null || !PasswordUtil.verify(currentPin, fresh.getPinHash())) {
-                throw new InvalidPinException("Your current PIN is wrong.");
+        PinCheck check = tx.inTransaction(conn -> {
+            User fresh = customerDAO.findByIdForUpdate(conn, user.getId())
+                    .orElseThrow(() -> new ValidationException("User not found."));
+            PinCheck result = checkPin(conn, fresh, currentPin == null ? "" : currentPin);
+            if (result == PinCheck.OK) {
+                customerDAO.updatePinHash(conn, user.getId(), newHash);
             }
-            customerDAO.updatePinHash(conn, user.getId(), newHash);
-            return null;
+            return result;
         });
+        throwUnlessOk(check, "Your current PIN is wrong.");
         LOG.info("PIN changed, user id=" + user.getId());
     }
 
     /**
-     * Creates the first admin login from app.properties, if no admin exists yet.
+     * Run at every startup with the admin from app.properties.
+     * Creates that admin if no admin exists yet. If that admin is locked out, unlocks it: whoever can edit
+     * app.properties already controls the bank, and without this, anyone could lock the admin out for good
+     * by typing three wrong PINs.
      *
      * @return true if a new admin was created
      */
@@ -124,10 +111,19 @@ public class AuthService {
         String cleanEmail = requireEmail(email);
         requirePinFormat(pin);
         boolean created = tx.inTransaction(conn -> {
+            Optional<User> configured = customerDAO.findByEmailForUpdate(conn, cleanEmail);
+            if (configured.isPresent() && configured.get().getRole() == Role.ADMIN) {
+                User admin = configured.get();
+                if (admin.isLocked() || admin.getFailedLoginAttempts() > 0) {
+                    customerDAO.updateLoginState(conn, admin.getId(), 0, false);
+                    LOG.warning("Unlocked admin id=" + admin.getId() + " at startup");
+                }
+                return false;
+            }
             if (customerDAO.adminExists(conn)) {
                 return false;
             }
-            if (customerDAO.findByEmail(conn, cleanEmail).isPresent()) {
+            if (configured.isPresent()) {
                 throw new ValidationException("admin.email in app.properties is already used by a customer.");
             }
             customerDAO.save(conn, new Admin(0, ADMIN_NAME, cleanEmail, ADMIN_PHONE, PasswordUtil.hash(pin), 0, false));
@@ -151,6 +147,39 @@ public class AuthService {
             return null;
         });
         LOG.info("Admin id=" + admin.getId() + " unlocked user id=" + userId);
+    }
+
+    /**
+     * Checks a PIN for a user whose row is already locked (FOR UPDATE), and saves the result:
+     * a right PIN resets the wrong-PIN count, a wrong one adds to it and may lock the login.
+     */
+    private PinCheck checkPin(Connection conn, User user, String pin) throws SQLException {
+        if (user.isLocked()) {
+            return PinCheck.LOCKED;
+        }
+        if (PasswordUtil.verify(pin, user.getPinHash())) {
+            if (user.getFailedLoginAttempts() > 0) {
+                customerDAO.updateLoginState(conn, user.getId(), 0, false);
+            }
+            return PinCheck.OK;
+        }
+        int failedAttempts = user.getFailedLoginAttempts() + 1;
+        boolean lockNow = failedAttempts >= MAX_FAILED_ATTEMPTS;
+        customerDAO.updateLoginState(conn, user.getId(), failedAttempts, lockNow);
+        if (lockNow) {
+            LOG.warning("Login locked after too many wrong PINs, user id=" + user.getId());
+            return PinCheck.LOCKED;
+        }
+        return PinCheck.WRONG;
+    }
+
+    private static void throwUnlessOk(PinCheck check, String wrongPinMessage) throws BankException {
+        if (check == PinCheck.LOCKED) {
+            throw new AccountLockedException();
+        }
+        if (check == PinCheck.WRONG) {
+            throw new InvalidPinException(wrongPinMessage);
+        }
     }
 
     private static String requireName(String name) throws ValidationException {
@@ -189,15 +218,13 @@ public class AuthService {
         return email == null ? "" : email.trim().toLowerCase(Locale.ROOT);
     }
 
-    /** What happened inside the login transaction. user is null when login failed. */
-    private record LoginResult(User user, boolean locked) {
+    private enum PinCheck {
+        OK,
+        WRONG,
+        LOCKED
+    }
 
-        static LoginResult success(User user) {
-            return new LoginResult(user, false);
-        }
-
-        static LoginResult failed(boolean locked) {
-            return new LoginResult(null, locked);
-        }
+    /** What happened inside the login transaction. user is null when the email is unknown. */
+    private record LoginResult(User user, PinCheck check) {
     }
 }

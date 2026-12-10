@@ -3,6 +3,7 @@ package com.bank.controller;
 import javafx.fxml.FXML;
 import javafx.scene.control.Label;
 
+import com.bank.exception.AccountLockedException;
 import com.bank.model.User;
 import com.bank.service.Services;
 import com.bank.util.Session;
@@ -34,7 +35,12 @@ public class DashboardController {
             UiTask.run(() -> {
                 services.auth().changePin(user, change.currentPin(), change.newPin());
                 return null;
-            }, done -> Dialogs.info("Your PIN was changed."));
+            }, done -> Dialogs.info("Your PIN was changed."), problem -> {
+                Dialogs.error(problem);
+                if (problem instanceof AccountLockedException) {
+                    onLogout();
+                }
+            });
         });
     }
 

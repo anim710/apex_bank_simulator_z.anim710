@@ -107,6 +107,29 @@ class AuthServiceTest extends DatabaseTestSupport {
     }
 
     @Test
+    void wrongCurrentPinInChangePinCountsTowardsTheLock() throws Exception {
+        User user = auth.register("Rahim", "rahim@example.com", "01711111111", "1234");
+
+        assertThrows(InvalidPinException.class, () -> auth.changePin(user, "0000", "5678"));
+        assertThrows(InvalidPinException.class, () -> auth.changePin(user, "0000", "5678"));
+        assertThrows(AccountLockedException.class, () -> auth.changePin(user, "0000", "5678"));
+        assertThrows(AccountLockedException.class, () -> auth.login("rahim@example.com", "1234"));
+    }
+
+    @Test
+    void lockedAdminFromAppPropertiesIsUnlockedOnStartup() throws Exception {
+        auth.ensureAdminExists("admin@bank.local", "4321");
+        for (int attempt = 0; attempt < AuthService.MAX_FAILED_ATTEMPTS; attempt++) {
+            assertThrows(Exception.class, () -> auth.login("admin@bank.local", "0000"));
+        }
+        assertThrows(AccountLockedException.class, () -> auth.login("admin@bank.local", "4321"));
+
+        auth.ensureAdminExists("admin@bank.local", "4321");
+
+        assertEquals(Role.ADMIN, auth.login("admin@bank.local", "4321").getRole());
+    }
+
+    @Test
     void firstAdminIsCreatedOnlyOnce() throws Exception {
         boolean firstStart = auth.ensureAdminExists("admin@bank.local", "4321");
         boolean secondStart = auth.ensureAdminExists("admin@bank.local", "4321");
